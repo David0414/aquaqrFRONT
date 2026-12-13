@@ -20,7 +20,7 @@ export default function DispenseSessionBoundary({ children }) {
 
   useEffect(() => {
     if (!recovery || !isLoaded || (isSignedIn && !access)) return undefined;
-    if (!isSignedIn || access.role !== 'CUSTOMER' || recovery.key !== location.key) {
+    if (!isSignedIn || !access.role || recovery.key !== location.key) {
       setRecovery(null);
       return undefined;
     }
@@ -72,7 +72,7 @@ export default function DispenseSessionBoundary({ children }) {
   }, [recovery, getToken, isLoaded, isSignedIn, userId, access?.role, location.key, navigate]);
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || access?.role !== 'CUSTOMER') return undefined;
+    if (!isLoaded || !isSignedIn || !access?.role) return undefined;
     if (document.visibilityState === 'hidden') hiddenAt.current ??= Date.now();
     const checkReturn = (force = false) => {
       if (document.visibilityState === 'hidden') return;

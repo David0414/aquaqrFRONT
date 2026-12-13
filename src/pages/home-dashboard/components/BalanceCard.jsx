@@ -6,6 +6,7 @@ const BalanceCard = ({
   totalBalance,
   realBalance,
   bonusBalance,
+  lifetimeBenefits,
   onRecharge,
   onDispense,
   dispenseLoading = false,
@@ -13,6 +14,7 @@ const BalanceCard = ({
   const safeTotal = Number(totalBalance || 0);
   const safeReal = Number(realBalance || 0);
   const safeBonus = Number(bonusBalance || 0);
+  const safeLifetime = Number(lifetimeBenefits || 0);
 
   return (
     <div className="home-balance-card relative overflow-hidden rounded-3xl border border-sky-100 bg-[linear-gradient(140deg,_#0f172a_0%,_#16315f_38%,_#1d4ed8_100%)] p-4 text-white shadow-lg sm:p-5">
@@ -74,6 +76,14 @@ const BalanceCard = ({
         >
           Dispensar
         </Button>
+      </div>
+
+      <div className="home-balance-lifetime relative flex items-center justify-between gap-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-3">
+        <span className="home-balance-lifetime-label flex items-center gap-2 font-medium text-white/90">
+          <Icon name="Gift" size={18} className="text-amber-300" />
+          Tus beneficios acumulados
+        </span>
+        <span className="home-balance-lifetime-amount font-bold text-amber-300">${safeLifetime.toFixed(2)}</span>
       </div>
     </div>
   );

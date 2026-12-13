@@ -36,7 +36,7 @@ export default function PendingDispenseWatcher() {
   }, [userId]);
 
   React.useEffect(() => {
-    if (!isLoaded || !isSignedIn || access?.role !== 'CUSTOMER' || managementAccess) return;
+    if (!isLoaded || !isSignedIn || !access?.role || managementAccess) return;
 
     const raw =
       window.sessionStorage.getItem(PENDING_DISPENSE_STORAGE_KEY)
@@ -80,7 +80,7 @@ export default function PendingDispenseWatcher() {
   }, [isLoaded, isSignedIn, navigate, userId, access?.role, managementAccess, location.pathname]);
 
   React.useEffect(() => {
-    if (!isLoaded || !isSignedIn || access?.role !== 'CUSTOMER' || managementAccess) return undefined;
+    if (!isLoaded || !isSignedIn || !access?.role || managementAccess) return undefined;
     const skipResume =
       location.state?.skipAutoDispenseResume
       || location.pathname.startsWith('/water')

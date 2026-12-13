@@ -20,6 +20,10 @@ function savedReturn(userId, id) {
   try { const value = JSON.parse(sessionStorage.getItem(RESUME_KEY)); return value?.userId === userId && value.rechargeId === id ? value.state : {}; }
   catch { return {}; }
 }
+// Montos en múltiplos del precio máximo del garrafón ($20) para que nunca falte saldo
+const MAX_GARRAFON_PRICE = 20;
+const RECHARGE_OPTIONS = [60, 100, 200, 400];
+
 export default function ClipRecharge() {
   const viewport = useRechargeViewport();
   const navigate = useNavigate(), location = useLocation();
@@ -145,16 +149,18 @@ export default function ClipRecharge() {
         <div className="recharge-workspace">
           {step === 1 && <section className="recharge-entry" aria-labelledby="recharge-amount-title">
             <div className="recharge-section-heading">
-              <div><span className="recharge-eyebrow">A tu medida</span><h2 id="recharge-amount-title">Elige tu monto</h2><p>Selecciona o escribe un monto.</p></div>
+              <div><span className="recharge-eyebrow">A tu medida</span><h2 id="recharge-amount-title">Elige tu monto</h2><p>Cada monto alcanza para garrafones completos.</p></div>
               <div className="recharge-balance"><Icon name="Wallet" size={18} /><div><span>Saldo disponible</span><strong>{money(wallet)}</strong></div></div>
             </div>
             <div className="recharge-amounts" role="group" aria-label="Montos de recarga">
-              {[50, 100, 200, 500].map((value) => {
+              {RECHARGE_OPTIONS.map((value) => {
                 const selected = amount === value && !custom;
                 const optionBonus = bonusFor(value * 100);
+                const garrafones = Math.floor(value / MAX_GARRAFON_PRICE);
                 return <button type="button" key={value} aria-pressed={selected} aria-label={`Recargar ${value} pesos`}
                   onClick={() => { setAmount(value); setCustom(''); setError(''); }} className={`recharge-amount-option ${selected ? 'is-selected' : ''}`}>
                   <span className="recharge-option-value">${value}<span>MXN</span></span>
+                  <span className="recharge-option-garrafones">Alcanza para {garrafones} garrafones</span>
                   <span className="recharge-option-check" aria-hidden="true">{selected && <Icon name="Check" size={14} />}</span>
                   <span className={`recharge-option-note ${optionBonus > 0 ? 'has-bonus' : ''}`}>{optionBonus > 0 ? `+${money(optionBonus)} de bono` : 'Para tu saldo'}</span>
                 </button>;

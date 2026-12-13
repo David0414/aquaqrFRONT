@@ -71,6 +71,7 @@
 .recharge-screen .recharge-option-value > span { font-size: 10px; font-weight: 600; letter-spacing: .3px; color: var(--recharge-muted); }
 .recharge-screen .recharge-option-check { position: absolute; right: 14px; top: 14px; display: grid; place-items: center; width: 19px; height: 19px; border: 1.5px solid #b8c9d7; border-radius: 50%; }
 .recharge-screen .is-selected .recharge-option-check { border-color: var(--recharge-accent); background: var(--recharge-accent); color: #fff; }
+.recharge-screen .recharge-option-garrafones { display: block; margin-top: 6px; color: #0f4c5c; font-size: 13px; font-weight: 600; }
 .recharge-screen .recharge-option-note { display: block; margin-top: 8px; color: var(--recharge-muted); font-size: 12px; font-weight: 500; }
 .recharge-screen .recharge-option-note.has-bonus { color: #08705e; font-weight: 600; }
 .recharge-screen .recharge-custom { margin-top: 22px; }
@@ -181,6 +182,7 @@
   .recharge-screen .recharge-option-value { font-size: 25px; }
   .recharge-screen .recharge-option-check { top: 10px; right: 10px; width: 17px; height: 17px; }
   .recharge-screen .recharge-option-note { margin-top: 5px; font-size: 11px; }
+  .recharge-screen .recharge-option-garrafones { margin-top: 4px; font-size: 12px; }
   .recharge-screen .recharge-custom { margin-top: 12px; }
   .recharge-screen .recharge-custom-field { min-height: 44px; }
   .recharge-screen .recharge-custom input { height: 42px; }

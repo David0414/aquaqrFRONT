@@ -4,6 +4,7 @@ import ManagementDialog from './ManagementDialog';
 
 const initialForm = (machine) => ({ id: machine?.id || '', name: machine?.name || '', location: machine?.location || '',
   address: machine?.address || '', hardwareId: machine?.hardwareId || '', pricePerGarrafon: ((machine?.pricePerGarrafonCents ?? 3500) / 100).toFixed(2),
+  price10L: machine?.price10LCents ? (machine.price10LCents / 100).toFixed(2) : '', price5L: machine?.price5LCents ? (machine.price5LCents / 100).toFixed(2) : '',
   status: machine?.status || 'ONLINE', isActive: machine?.isActive !== false, coinsEnabled: Boolean(machine?.coinsEnabled) });
 
 export default function MachineSettings({ machine, isAdmin, request, onSaved, onBusyChange, creating = false, existingIds = [] }) {
@@ -18,7 +19,7 @@ export default function MachineSettings({ machine, isAdmin, request, onSaved, on
     if (creating && existingIds.includes(id)) { setError('Ese identificador ya existe. Abre esa máquina para editarla.'); return; }
     setBusy(true); setError('');
     try {
-      const payload = { ...form, id };
+      const payload = { ...form, id, price10L: form.price10L === '' ? null : form.price10L, price5L: form.price5L === '' ? null : form.price5L };
       if (!isAdmin) { delete payload.coinsEnabled; delete payload.hardwareId; }
       const data = await request(`/api/monitor-admin/machines${creating || machine?.detectedOnly ? '' : `/${encodeURIComponent(machine.id)}`}`, {
         method: creating || machine?.detectedOnly ? 'POST' : 'PUT', body: JSON.stringify(payload),
@@ -42,6 +43,10 @@ export default function MachineSettings({ machine, isAdmin, request, onSaved, on
       <label className="m-field"><span>Ubicación visible para el cliente</span><input className="m-input" value={form.location} onChange={(event) => change('location', event.target.value)} placeholder="Ej. Plaza Norte, local 15" disabled={busy} /></label>
       <label className="m-field m-span-all"><span>Dirección</span><input className="m-input" value={form.address} onChange={(event) => change('address', event.target.value)} placeholder="Calle, número y colonia" disabled={busy} /></label>
       <label className="m-field"><span>Precio del garrafón de 20 L (MXN)</span><input className="m-input" type="number" min="0.01" step="0.01" required value={form.pricePerGarrafon} onChange={(event) => change('pricePerGarrafon', event.target.value)} disabled={busy} /><small>Se usa para cobrar el agua y calcular los paquetes de clientes.</small></label>
+      {[['price10L', 10, 2], ['price5L', 5, 4]].map(([key, liters, divisor]) => {
+        const suggested = Number(form.pricePerGarrafon) > 0 ? Math.round(Number(form.pricePerGarrafon) / divisor) : null;
+        return <label key={key} className="m-field"><span>Precio de {liters} L (MXN)</span><input className="m-input" type="number" min="0.01" step="0.01" value={form[key]} placeholder={suggested ? `Sugerido: ${suggested.toFixed(2)}` : ''} onChange={(event) => change(key, event.target.value)} disabled={busy} /><small className="m-field-hint">Vacío = proporcional al garrafón{suggested ? ` (${(Number(form.pricePerGarrafon) / divisor).toFixed(2)})` : ''}.</small></label>;
+      })}
       <label className="m-field"><span>Estado operativo</span><select className="m-input" value={form.status} onChange={(event) => change('status', event.target.value)} disabled={busy}>{[['ONLINE', 'Disponible'], ['OFFLINE', 'Fuera de servicio'], ['MAINTENANCE', 'En mantenimiento'], ['INSTALLING', 'En instalación']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select><small>Este estado organiza el catálogo; la conexión se consulta en tiempo real.</small></label>
       <label className="m-check-field m-span-all"><input type="checkbox" checked={form.isActive} onChange={(event) => change('isActive', event.target.checked)} disabled={busy} /><div><strong>Habilitada para clientes</strong><span>Permite que los clientes utilicen esta máquina.</span></div></label>
       {isAdmin && <><label className="m-check-field m-span-all"><input type="checkbox" checked={form.coinsEnabled} onChange={(event) => change('coinsEnabled', event.target.checked)} disabled={busy} /><div><strong>Aceptar monedas</strong><span>Habilita el registro de recargas con monedas en esta máquina.</span></div></label>
