@@ -82,9 +82,10 @@ export function AccountGuard({ children, roles }) {
     </div>
   );
   if (!access) return <StartupStatus />;
-  if (roles?.includes('PARTNER') && access.role === 'CUSTOMER') return <PartnerAccessNotice onRetry={retry} onLogout={logout} />;
+  const customerRoute = Boolean(roles?.includes('CUSTOMER'));
+  if (roles?.includes('PARTNER') && !customerRoute && access.role === 'CUSTOMER') return <PartnerAccessNotice onRetry={retry} onLogout={logout} />;
   if (roles && !roles.includes(access.role)) return <Navigate to={accountHome(access)} replace />;
-  if (roles && access.role !== 'CUSTOMER' && !access.canManage) return (
+  if (roles && !customerRoute && access.role !== 'CUSTOMER' && !access.canManage) return (
     <div className="mx-auto max-w-md space-y-4 p-8 text-center">
       <h1 className="text-2xl font-bold">Acceso al panel suspendido</h1>
       <p>Contacta al administrador para reactivar tu acceso.</p>

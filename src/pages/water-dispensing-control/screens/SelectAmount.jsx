@@ -7,6 +7,7 @@ import BottleSizeSelector from '../components/BottleSizeSelector';
 import PricingCalculator from '../components/PricingCalculator';
 import TelemetryStatusCard from '../components/TelemetryStatusCard';
 import MachineBusyAlert from '../components/MachineBusyAlert';
+import WaterQualityBadge from '../components/WaterQualityBadge';
 import { showErrorToast, showInfoToast, showSuccessToast } from '../../../components/ui/NotificationToast';
 import { useDispenseFlow } from '../FlowProvider';
 import { useWaterFlowNavigation } from '../WaterFlowLayout';
@@ -25,6 +26,7 @@ export default function SelectAmount() {
     setSelectedLiters,
     pricePerLiter,
     pricePerLiterCents,
+    pricesByLiters,
     fetchConfig,
     fetchWallet,
     balanceCents,
@@ -128,7 +130,7 @@ export default function SelectAmount() {
       }
 
       if (!canChooseBottle && !canGoToRinse) {
-        showErrorToast(`Paso ${currentStageCode} no valido.`);
+        showErrorToast('La máquina aún no está lista. Espera un momento e intenta de nuevo.');
         return;
       }
 
@@ -214,12 +216,15 @@ export default function SelectAmount() {
         garrafonLiters={20}
       />
 
+      <WaterQualityBadge machineId={machine.id} />
+
       <BottleSizeSelector
         allowedLiters={allowedLiters}
         selectedLiters={selectedLiters}
         onChange={setSelectedLiters}
         garrafonLiters={20}
         pricePerLiter={pricePerLiter}
+        pricesByLiters={pricesByLiters}
       />
 
       <PricingCalculator

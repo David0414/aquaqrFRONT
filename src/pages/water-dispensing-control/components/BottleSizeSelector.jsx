@@ -7,6 +7,7 @@ const BottleSizeSelector = ({
   allowedLiters = [5, 10, 20],
   garrafonLiters = 20,
   pricePerLiter = 0,
+  pricesByLiters = null,
   className = '',
 }) => {
   const sizes = useMemo(() => {
@@ -14,7 +15,11 @@ const BottleSizeSelector = ({
     const half = garrafonLiters / 2;
 
     const isSame = (a, b) => Math.abs(a - b) < 1e-6;
-    const formatPrice = (liters) => `$${(Number(liters || 0) * Number(pricePerLiter || 0)).toFixed(2)}`;
+    const formatPrice = (liters) => {
+      const fixed = pricesByLiters?.[liters] ?? pricesByLiters?.[String(liters)];
+      const amount = Number.isFinite(Number(fixed)) && Number(fixed) > 0 ? Number(fixed) / 100 : Number(liters || 0) * Number(pricePerLiter || 0);
+      return `$${amount.toFixed(2)}`;
+    };
 
     const labelFor = (liters) => {
       if (isSame(liters, quarter)) return `${liters}L de agua purificada`;
@@ -29,7 +34,7 @@ const BottleSizeSelector = ({
       subtitle: `${liters} litros`,
       priceLabel: formatPrice(liters),
     }));
-  }, [allowedLiters, garrafonLiters, pricePerLiter]);
+  }, [allowedLiters, garrafonLiters, pricePerLiter, pricesByLiters]);
 
   return (
     <div className={`bg-card border border-border rounded-xl p-6 ${className}`}>

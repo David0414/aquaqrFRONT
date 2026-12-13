@@ -42,8 +42,9 @@ import QRResolver from "./pages/qr-resolver";
 // Auth
 import UserLogin from "./pages/user-login";
 import UserRegistration from "./pages/user-registration";
+import MaintenanceTask from "./pages/maintenance-task";
 
-const Protected = ({ children }) => <AccountGuard roles={["CUSTOMER"]}>{children}</AccountGuard>;
+const Protected = ({ children }) => <AccountGuard roles={["CUSTOMER", "PARTNER", "ADMIN"]}>{children}</AccountGuard>;
 
 // Header (ahora mismo no pinta nada, pero respeta tus auth-routes)
 function LayoutHeader() {
@@ -136,6 +137,15 @@ const Routes = () => {
                 <FlowProvider>
                   <TransactionComplete />
                 </FlowProvider>
+              </Protected>
+            }
+          />
+
+          <Route
+            path="/maintenance-task"
+            element={
+              <Protected>
+                <MaintenanceTask />
               </Protected>
             }
           />

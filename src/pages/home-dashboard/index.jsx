@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useAccountAccess } from '../../components/ui/AccountAccess';
+import { accountHome } from '../../lib/management';
+import { SanitizationTaskBanner } from '../maintenance-task';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUser, useAuth } from '@clerk/clerk-react';
 
@@ -14,6 +17,7 @@ import { loadCustomerSummary, readCustomerSummary, recordCustomerWallet } from '
 
 const HomeDashboard = () => {
   const navigate = useNavigate();
+  const accountAccess = useAccountAccess();
   const location = useLocation();
   const { isLoaded: isClerkLoaded, isSignedIn, user } = useUser();
   const { getToken, userId } = useAuth();
@@ -280,6 +284,7 @@ const HomeDashboard = () => {
   const totalBalance = Number(dashboard.wallet?.totalAvailableCents || dashboard.wallet?.balanceCents || 0);
   const realBalance = Number(dashboard.wallet?.realBalanceCents || 0);
   const bonusBalance = Number(dashboard.wallet?.bonusBalanceCents || 0);
+  const lifetimeBenefits = Number(dashboard.bonusSummary?.totalBonusEarnedCents || 0);
   const selection = dashboardSelection;
   const selectedCount = Number(selection.activePromotionKeys?.length
     ?? dashboard.promotions?.filter((promotion) => promotion.requiresMonthlySelection && promotion.isEnabledForUserThisMonth).length ?? 0);
@@ -302,6 +307,16 @@ const HomeDashboard = () => {
                 </p>
               </div>
             </div>
+            <div className="flex items-center gap-2">
+            {accountAccess?.access && accountAccess.access.role !== 'CUSTOMER' && (
+              <button
+                onClick={() => navigate(accountHome(accountAccess.access))}
+                className="h-10 px-3 bg-muted rounded-xl flex items-center gap-2 text-xs font-semibold text-text-primary hover:bg-muted/80 transition-colors duration-200"
+              >
+                <Icon name="LayoutDashboard" size={16} />
+                Mi panel
+              </button>
+            )}
             <button
               onClick={() => navigate('/user-profile-settings')}
               className="w-10 h-10 bg-muted rounded-xl flex items-center justify-center hover:bg-muted/80 transition-colors duration-200"
@@ -309,11 +324,13 @@ const HomeDashboard = () => {
             >
               <Icon name="User" size={20} className="text-text-primary" />
             </button>
+            </div>
           </div>
         </div>
       </header>
 
       <main className="home-dashboard-main mx-auto w-full max-w-7xl px-3 py-3 sm:px-5">
+        <SanitizationTaskBanner />
         <div className="h-full min-h-0">
           <section className="relative h-full overflow-hidden rounded-3xl bg-sky-50/60 p-2">
             <div className="absolute -left-10 top-10 h-24 w-24 rounded-full bg-sky-200/40 blur-2xl" />
@@ -325,6 +342,7 @@ const HomeDashboard = () => {
                 totalBalance={totalBalance / 100}
                 realBalance={realBalance / 100}
                 bonusBalance={bonusBalance / 100}
+                lifetimeBenefits={lifetimeBenefits / 100}
                 onRecharge={handleRecharge}
                 onDispense={handleDispense}
                 dispenseLoading={dispenseLoading}

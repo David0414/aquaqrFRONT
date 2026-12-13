@@ -293,6 +293,7 @@ export default function FlowProvider({ children }) {
 
   const [allowedLiters, setAllowedLiters] = useState([5, 10, 20]);
   const [pricePerLiterCents, setPricePerLiterCents] = useState(175);
+  const [pricesByLiters, setPricesByLiters] = useState(null);
   const pricePerLiter = useMemo(() => (pricePerLiterCents || 0) / 100, [pricePerLiterCents]);
 
   const [selectedLiters, setSelectedLiters] = useState(20);
@@ -474,6 +475,7 @@ export default function FlowProvider({ children }) {
       if (!res.ok) throw new Error(data?.error || 'No se pudo obtener config');
 
       setPricePerLiterCents(data.pricePerLiterCents ?? 175);
+      setPricesByLiters(data.pricesByLiters || null);
       setMachineCoinsEnabled(data.coinsEnabled === true);
       const nextPulsesPerLiter = sanitizePulsesPerLiter(
         data.pulsesPerLiter ?? data.defaultPulsesPerLiter,
@@ -1015,6 +1017,7 @@ export default function FlowProvider({ children }) {
     allowedLiters,
     pricePerLiter,
     pricePerLiterCents,
+    pricesByLiters,
     selectedLiters,
     setSelectedLiters,
     balanceCents,

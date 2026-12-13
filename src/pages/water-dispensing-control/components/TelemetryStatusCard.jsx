@@ -28,6 +28,9 @@ export default function TelemetryStatusCard({
   showStageMetric = false,
   showFlowmeterMetric = false,
 }) {
+  // Oculto para el cliente. Para verlo en pruebas: VITE_SHOW_TELEMETRY=true
+  if (import.meta.env.VITE_SHOW_TELEMETRY !== 'true') return null;
+
   const stepInfo = getTelemetryStepInfo(telemetry.currentStageCode);
   const wrapperClassName = dense
     ? 'space-y-2 rounded-xl border border-border bg-card p-3'

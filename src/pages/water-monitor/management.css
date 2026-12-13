@@ -402,3 +402,20 @@
   .m-frame-bytes { grid-template-columns: repeat(5,minmax(0,1fr)); }
   .m-machine-frame { padding: 17px 15px; }
 }
+
+.m-buy-water { margin: 0 16px 14px; width: calc(100% - 32px); background: transparent !important; color: #d7f3ea !important; border-color: rgba(215,243,234,.35) !important; }
+
+.m-next-machine { display: flex; flex-direction: column; border-style: dashed !important; border-width: 1.5px !important; text-decoration: none; }
+.m-next-art { position: relative; height: 185px; display: grid; place-items: center; align-content: center; gap: 8px; color: var(--m-muted); background: var(--m-soft); border-bottom: 1px dashed var(--m-line); font-size: 13px; font-weight: 600; }
+.m-next-badge { position: absolute; top: 14px; left: 14px; padding: 4px 9px; border-radius: 7px; background: var(--m-amber-bg); color: var(--m-amber-ink); font-size: 10px; font-weight: 700; }
+.m-next-body { padding: 18px 20px; display: grid; gap: 8px; }
+.m-next-body h3 { font-size: 17px; font-weight: 650; }
+.m-next-body p { font-size: 12px; color: var(--m-muted); line-height: 1.6; }
+
+/* Foto real (giro 360°) de la máquina */
+.machine-photo-scene .machine-photo { position: absolute; inset: 6px 0 22px; margin: 0 auto; aspect-ratio: 480 / 576; height: calc(100% - 28px); background-repeat: no-repeat; filter: drop-shadow(0 10px 14px #0f2b3a33); }
+.machine-photo-scene.is-interactive .machine-photo { cursor: grab; touch-action: pan-y; }
+.machine-photo-scene.is-interactive .machine-photo:active { cursor: grabbing; }
+.machine-photo-scene.machine-scene-compact .machine-photo { inset: 12px 0 14px; height: calc(100% - 26px); }
+
+.m-field-hint { display: block; margin-top: 6px; font-size: 11px; color: var(--m-muted); }

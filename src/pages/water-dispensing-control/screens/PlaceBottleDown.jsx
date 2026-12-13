@@ -107,7 +107,7 @@ export default function PlaceBottleDown() {
       await delay(RINSE_ACCEPT_POLL_MS);
     }
 
-      throw new Error(`Enjuague no confirmado. Paso ${lastStageCode}.`);
+      throw new Error('No se confirmó el enjuague. Intenta de nuevo.');
   };
 
   const waitForRinseReady = async () => {
@@ -131,7 +131,7 @@ export default function PlaceBottleDown() {
       await delay(RINSE_ACCEPT_POLL_MS);
     }
 
-    throw new Error(`La maquina aun no esta lista para enjuague. Paso ${lastStageCode}.`);
+    throw new Error('La máquina aún no está lista para enjuagar. Espera un momento.');
   };
 
   const triggerRinse = async () => {
@@ -193,7 +193,7 @@ export default function PlaceBottleDown() {
       }
 
       if (!canTriggerRinse) {
-        showErrorToast(`Espera paso 02/03. Actual: ${currentStageCode}.`);
+        showErrorToast('Preparando la máquina, espera un momento.');
         return;
       }
 

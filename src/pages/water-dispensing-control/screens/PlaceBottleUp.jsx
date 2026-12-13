@@ -51,7 +51,7 @@ export default function PlaceBottleUp() {
     ? 'Llenado listo.'
     : currentStageCode === '03' || currentStageCode === '04'
         ? 'Listo para avanzar.'
-        : `Espera paso 05. Actual: ${currentStageCode}.`;
+        : 'Preparando la máquina, espera un momento.';
 
   React.useEffect(() => {
     if (hasPendingQrStart) return;
@@ -77,7 +77,7 @@ export default function PlaceBottleUp() {
         return;
       }
       if (!canStartFilling) {
-        showErrorToast(`Espera paso 05. Actual: ${currentStageCode}.`);
+        showErrorToast('Preparando la máquina, espera un momento.');
         return;
       }
 
