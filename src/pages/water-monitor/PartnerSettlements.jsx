@@ -76,26 +76,88 @@ function PayDialog({ item, request, onClose, onPaid }) {
   </ManagementDialog>;
 }
 
-function ReimbursementEditor({ data, request, onSaved }) {
-  const initial = (concept, unit) => { const found = (data.reimbursements || []).find((item) => item.concept === concept); return { quantity: found?.quantity ?? '', amount: found ? String(found.amountCents / 100) : '', unit }; };
-  const [rows, setRows] = useState(() => ({ Agua: initial('Agua', 'L'), Luz: initial('Luz', 'kWh') }));
-  const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
-  const machineId = data.machines[0]?.machineId;
+const METER_LABELS = { POWER: { concept: 'Luz', icon: 'Zap' }, WATER: { concept: 'Agua', icon: 'Droplets' } };
+const num = (value, digits = 3) => (Number(value) || 0).toLocaleString('es-MX', { maximumFractionDigits: digits });
+const centsFromPesos = (value) => (value === '' || value == null ? null : Math.round(Number(value) * 100));
+const pesosFromCents = (value) => (value == null ? '' : String(value / 100));
+
+async function openMeterPhoto(request, id) {
+  const result = await request(`/api/settlements/meters/readings/${encodeURIComponent(id)}/photo`);
+  openDataUrl(result.photo.dataUrl);
+}
+
+// Lecturas de medidor (solo admin): número + foto; el sistema toma la lectura anterior y calcula consumo × tarifa.
+function MeterReadingsEditor({ data, request, onSaved }) {
+  const machines = (data.partnerMachines?.length ? data.partnerMachines : data.machines.map((line) => ({ id: line.machineId, name: line.machine?.name })));
+  const [machineId, setMachineId] = useState(machines[0]?.id || '');
+  const [info, setInfo] = useState(null), [meter, setMeter] = useState('POWER'), [reading, setReading] = useState('');
+  const [photo, setPhoto] = useState(null), [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!machineId) return undefined;
+    let cancelled = false;
+    request(`/api/settlements/meters/${encodeURIComponent(machineId)}?month=${data.month}`)
+      .then((result) => { if (!cancelled) { setInfo(result); setError(''); } })
+      .catch((failure) => { if (!cancelled) setError(failure.message); });
+    return () => { cancelled = true; };
+  }, [machineId, data.month, request, version]);
   if (!machineId) return null;
-  const set = (concept, key, value) => setRows((current) => ({ ...current, [concept]: { ...current[concept], [key]: value } }));
-  const save = async () => {
-    setBusy(true); setMessage('');
-    try {
-      const items = Object.entries(rows).map(([concept, row]) => ({ concept, unit: row.unit, quantity: row.quantity === '' ? null : Number(row.quantity), amountCents: Math.round(Number(row.amount || 0) * 100) }));
-      await request('/api/settlements/monthly/reimbursements', { method: 'PUT', body: JSON.stringify({ partnerId: data.partner.id, month: data.month, machineId, items }) });
-      setMessage('Reembolso guardado. Se agregó como corte pendiente.'); onSaved();
-    } catch (failure) { setMessage(failure.message); } finally { setBusy(false); }
+  const current = info?.meters?.find((item) => item.meter === meter);
+  const previous = current?.lastReading ? current.lastReading.reading : current?.initialReading;
+  const initialMode = Boolean(current) && previous == null;
+  const value = reading === '' ? null : Number(reading);
+  const calc = current && previous != null && current.rateCents != null && value != null && Number.isFinite(value)
+    ? { consumption: Math.round((value - previous) * 1000) / 1000, amountCents: Math.round(Math.round((value - previous) * 1000) / 1000 * current.rateCents) } : null;
+  const partnerName = data.partner?.name || data.partner?.email || 'el socio';
+  const pick = async (event) => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    try { setPhoto({ dataUrl: await imageFileToDataUrl(file, { maxSide: 1600, quality: 0.75 }), name: file.name }); setError(''); }
+    catch (failure) { setError(failure.message); }
   };
-  return <section className="m-surface st-reimburse st-no-print"><h3><Icon name="Zap" size={17} />Reembolso de agua y luz</h3><p className="st-muted">Captura lo consumido en el mes según el reporte del medidor. Se suma como corte a pagar junto con el cierre.</p>
-    {Object.entries(rows).map(([concept, row]) => <div key={concept} className="st-reimburse-row"><strong>{concept}</strong>
-      <label className="m-field"><span>Cantidad ({row.unit})</span><input className="m-input" type="number" min="0" step="0.01" value={row.quantity} onChange={(event) => set(concept, 'quantity', event.target.value)} /></label>
-      <label className="m-field"><span>Monto ($)</span><input className="m-input" type="number" min="0" step="0.01" value={row.amount} onChange={(event) => set(concept, 'amount', event.target.value)} /></label></div>)}
-    <div className="st-reimburse-actions"><button type="button" className="m-button" disabled={busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar reembolso'}</button>{message && <span className="st-muted">{message}</span>}</div>
+  const save = async (event) => {
+    event.preventDefault(); if (busy) return;
+    if (reading === '') { setError('Escribe la lectura del medidor'); return; }
+    if (!initialMode && current?.rateCents == null) { setError(`Falta configurar tarifa de ${METER_LABELS[meter].concept.toLowerCase()}: no se puede generar el corte todavía`); return; }
+    if (calc && calc.consumption < 0) { setError(`La lectura nueva no puede ser menor que la anterior (${num(previous)})`); return; }
+    if (!photo) { setError('Sube la foto del medidor'); return; }
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await request(`/api/settlements/meters/${encodeURIComponent(machineId)}/${initialMode ? 'initial' : 'readings'}`, { method: 'POST', body: JSON.stringify({ meter, reading: Number(reading), photo, month: data.month }) });
+      setMessage(initialMode ? `Lectura inicial de ${METER_LABELS[meter].concept.toLowerCase()} guardada con su foto.` : `Lectura de ${METER_LABELS[meter].concept.toLowerCase()} guardada. El reembolso del mes se actualizó.`);
+      setReading(''); setPhoto(null); setVersion((v) => v + 1); onSaved();
+    } catch (failure) { setError(failure.message); } finally { setBusy(false); }
+  };
+  const remove = async (item) => {
+    setBusy(true); setError(''); setMessage('');
+    try { await request(`/api/settlements/meters/readings/${encodeURIComponent(item.id)}`, { method: 'DELETE' }); setMessage('Lectura borrada.'); setVersion((v) => v + 1); onSaved(); }
+    catch (failure) { setError(failure.message); } finally { setBusy(false); }
+  };
+  const lastIds = new Set((info?.meters || []).map((item) => item.lastId).filter(Boolean));
+  return <section className="m-surface st-reimburse st-no-print"><h3><Icon name="Gauge" size={17} />Reembolso de agua y luz · lecturas de medidor</h3>
+    <p className="st-muted">Escribe la lectura nueva y sube la foto del medidor. La app toma la lectura anterior, calcula el consumo por la tarifa y lo suma al corte de reembolso de {monthLabel(data.month)}.</p>
+    {machines.length > 1 && <label className="m-field"><span>Máquina</span><select className="m-input" value={machineId} onChange={(event) => setMachineId(event.target.value)}>{machines.map((item) => <option key={item.id} value={item.id}>{item.name || item.id}</option>)}</select></label>}
+    {info && !info.hasRule && <p className="m-notice">Esta máquina no tiene regla de reparto. Configura tarifas y lecturas iniciales en "Reglas de reparto por máquina".</p>}
+    <form className="st-meter-form" onSubmit={save}>
+      <div className="st-meter-toggle" role="radiogroup" aria-label="Medidor">{Object.entries(METER_LABELS).map(([key, item]) => <button key={key} type="button" role="radio" aria-checked={meter === key} className={meter === key ? 'is-current' : ''} onClick={() => { setMeter(key); setReading(''); }}><Icon name={item.icon} size={15} />{item.concept}</button>)}</div>
+      <div className="st-meter-grid">
+        <div className="st-meter-prev"><span>Lectura anterior</span><strong>{previous != null ? `${num(previous)} ${current?.unit || ''}` : '—'}</strong><small>{current?.lastReading ? `${current.lastReading.isInitial ? 'Inicial · ' : ''}${new Date(current.lastReading.readAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}` : previous != null ? 'Lectura inicial (instalación)' : 'Sin lectura inicial'}</small></div>
+        <label className="m-field"><span>{initialMode ? 'Lectura inicial' : 'Lectura nueva'} ({current?.unit || ''})</span><input className="m-input" type="number" inputMode="decimal" min="0" step="any" value={reading} onChange={(event) => setReading(event.target.value)} placeholder={previous != null ? String(previous) : ''} /></label>
+        <label className="st-upload st-meter-photo"><input type="file" accept="image/*" capture="environment" onChange={pick} /><Icon name={photo ? 'CheckCircle2' : 'Camera'} size={20} /><span>{photo ? 'Foto lista' : 'Foto del medidor'}</span></label>
+      </div>
+      {photo && <img className="st-receipt-preview" src={photo.dataUrl} alt="Foto del medidor" />}
+      {calc && <p className={`st-meter-calc ${calc.consumption < 0 ? 'is-error' : ''}`}>{calc.consumption < 0
+        ? `La lectura nueva no puede ser menor que la anterior (${num(previous)}).`
+        : <>Consumo <b>{num(calc.consumption)} {current.unit}</b> × {money(current.rateCents)} = <b>{money(calc.amountCents)}</b> · a transferir a {partnerName}</>}</p>}
+      {initialMode && <p className="m-notice">Primero registra la <b>lectura inicial</b> de este medidor (la de la instalación) con su foto de evidencia. No genera pago.</p>}
+      {!initialMode && current && current.rateCents == null && <p className="m-notice">Falta configurar tarifa de {METER_LABELS[meter].concept.toLowerCase()} en "Reglas de reparto por máquina". Sin tarifa no se genera corte.</p>}
+      {error && <p role="alert" className="m-notice m-error">{error}</p>}
+      <div className="st-reimburse-actions"><button type="submit" className="m-button m-primary" disabled={busy}><Icon name="Save" size={15} />{busy ? 'Guardando…' : initialMode ? 'Guardar lectura inicial' : 'Guardar lectura'}</button>{message && <span className="st-muted">{message}</span>}</div>
+    </form>
+    {info?.readings?.length > 0 && <div className="st-meter-list"><p className="st-rule-label">Lecturas de {monthLabel(data.month)}</p>{info.readings.map((item) => <div key={item.id} className="st-meter-item">
+      <span><b>{METER_LABELS[item.meter]?.concept}</b> {item.isInitial ? `lectura inicial ${num(item.reading)} ${item.unit}` : <>{num(item.previousReading)} → {num(item.reading)} = {num(item.consumption)} {item.unit} · {money(item.amountCents)}</>}</span>
+      <span className="st-row-actions"><button type="button" className="m-button" onClick={() => openMeterPhoto(request, item.id).catch((failure) => setError(failure.message))}><Icon name="Image" size={14} />Foto</button>
+        {lastIds.has(item.id) && <button type="button" className="m-button st-link" disabled={busy} onClick={() => remove(item)}>Borrar</button>}</span></div>)}</div>}
   </section>;
 }
 
@@ -151,7 +213,12 @@ function MonthlySummary({ isAdmin, request, partners, onClose, initialMonth }) {
           <div><span>Transferido</span><strong>{money(totals.paidCents)}</strong></div>
           <div className={totals.pendingCents ? 'st-diff' : ''}><span>Pendiente por transferir</span><strong>{money(totals.pendingCents)}</strong></div>
         </div>
-        {data.reimbursements?.length > 0 && <><h2>Reembolso de agua y luz</h2><table className="st-sheet-table"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Monto</th></tr></thead>
+        {data.meterReadings?.some((item) => !item.isInitial) ? <><h2>Reembolso de agua y luz</h2><table className="st-sheet-table st-meter-table"><thead><tr><th>Medidor</th><th>Anterior</th><th>Nueva</th><th>Consumo</th><th>Tarifa</th><th>Monto</th><th className="st-no-print">Foto</th></tr></thead>
+          <tbody>{data.meterReadings.filter((item) => !item.isInitial).map((item) => <tr key={item.id}><td>{METER_LABELS[item.meter]?.concept || item.meter}<small>{new Date(item.readAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}</small></td><td>{num(item.previousReading)}</td><td>{num(item.reading)}</td><td>{num(item.consumption)} {item.unit}</td><td>{money(item.rateCents)}/{item.unit}</td><td>{money(item.amountCents)}</td>
+            <td className="st-no-print"><button type="button" className="m-button st-link" onClick={() => openMeterPhoto(request, item.id).catch((failure) => setError(failure.message))}>Ver foto</button></td></tr>)}
+            {(data.reimbursements || []).filter((item) => item.source !== 'METER' && !data.meterReadings.some((reading) => METER_LABELS[reading.meter]?.concept === item.concept)).map((item) => <tr key={`m-${item.concept}`}><td>{item.concept}</td><td>—</td><td>—</td><td>{item.quantity != null ? `${item.quantity} ${item.unit || ''}` : '—'}</td><td>—</td><td>{money(item.amountCents)}</td><td className="st-no-print" /></tr>)}</tbody></table>
+          <p className="st-sheet-note">Fotos de los medidores disponibles en la app de Agua/24.</p></>
+          : data.reimbursements?.length > 0 && <><h2>Reembolso de agua y luz</h2><table className="st-sheet-table"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Monto</th></tr></thead>
           <tbody>{data.reimbursements.map((item) => <tr key={item.concept}><td>{item.concept}</td><td>{item.quantity != null ? `${item.quantity} ${item.unit || ''}` : '—'}</td><td>{money(item.amountCents)}</td></tr>)}</tbody></table></>}
         <h2>Detalle de cortes</h2>
         <table className="st-sheet-table st-sheet-days"><thead><tr><th>Corte</th><th>Garrafones</th><th>Venta</th><th>A pagar</th><th>Estado</th></tr></thead>
@@ -159,7 +226,7 @@ function MonthlySummary({ isAdmin, request, partners, onClose, initialMonth }) {
         <p className="st-sheet-foot">Para facturar la participación: subtotal {money(totals.shareCents)}, IVA {money(totals.ivaCents)}, total {money(totals.payableCents)}. Generado por la app de Agua/24.</p>
       </>}
     </article>
-    {isAdmin && totals && <ReimbursementEditor key={`${data.partner?.id}:${month}`} data={data} request={request} onSaved={() => setVersion((value) => value + 1)} />}
+    {isAdmin && totals && <MeterReadingsEditor key={`${data.partner?.id}:${month}`} data={data} request={request} onSaved={() => setVersion((value) => value + 1)} />}
   </div>;
 }
 
@@ -173,6 +240,7 @@ function RulesEditor({ request }) {
     percent: item.rule?.percent ?? 20, ivaPercent: item.rule?.ivaPercent ?? 16, startDay: item.rule?.startDay || '',
     active: item.rule ? item.rule.active : false, excludePromotionFunded: item.rule ? item.rule.excludePromotionFunded !== false : true,
     tiers: (item.rule?.tiers || DEFAULT_TIERS).map((tier) => ({ upTo: tier.upTo ?? '', pct: tier.pct })),
+    kwhRate: pesosFromCents(item.rule?.kwhRateCents), waterRate: pesosFromCents(item.rule?.waterRateCents),
   };
   const set = (id, patch) => setDrafts((current) => ({ ...current, [id]: { ...draftFor(items.find((item) => item.machine.id === id)), ...current[id], ...patch } }));
   const setTier = (id, index, key, value) => { const draft = draftFor(items.find((item) => item.machine.id === id)); const tiers = draft.tiers.map((tier, i) => (i === index ? { ...tier, [key]: value } : tier)); set(id, { tiers }); };
@@ -180,7 +248,8 @@ function RulesEditor({ request }) {
     const draft = draftFor(item); setBusy(item.machine.id); setMessage('');
     try {
       const tiers = draft.tiers.map((tier) => ({ ...(tier.upTo === '' || tier.upTo == null ? {} : { upTo: Number(tier.upTo) }), pct: Number(tier.pct) }));
-      await request(`/api/settlements/rules/${encodeURIComponent(item.machine.id)}`, { method: 'PUT', body: JSON.stringify({ type: 'TIERED_MONTHLY', percent: Number(draft.percent), ivaPercent: Number(draft.ivaPercent), tiers, payDays: 2, monthlyDiffDays: 5, excludePromotionFunded: draft.excludePromotionFunded, startDay: draft.startDay || undefined, active: draft.active }) });
+      await request(`/api/settlements/rules/${encodeURIComponent(item.machine.id)}`, { method: 'PUT', body: JSON.stringify({ type: 'TIERED_MONTHLY', percent: Number(draft.percent), ivaPercent: Number(draft.ivaPercent), tiers, payDays: 2, monthlyDiffDays: 5, excludePromotionFunded: draft.excludePromotionFunded, startDay: draft.startDay || undefined, active: draft.active,
+        kwhRateCents: centsFromPesos(draft.kwhRate), waterRateCents: centsFromPesos(draft.waterRate) }) });
       setMessage(`Regla guardada para ${item.machine.name || item.machine.id}.`); load();
     } catch (failure) { setMessage(failure.message); } finally { setBusy(''); }
   };
@@ -199,6 +268,12 @@ function RulesEditor({ request }) {
           ? <input className="m-input" value={draft.tiers[index - 1]?.upTo ?? ''} disabled aria-label="Último rango" />
           : <input className="m-input" type="number" min="1" value={tier.upTo} onChange={(event) => setTier(item.machine.id, index, 'upTo', event.target.value)} />}</label>
         <label className="m-field"><span>%</span><input className="m-input" type="number" min="0" max="100" step="0.5" value={tier.pct} onChange={(event) => setTier(item.machine.id, index, 'pct', event.target.value)} /></label></div>)}</div>
+      <p className="st-rule-label">Tarifas para el reembolso de agua y luz (de los recibos del socio)</p>
+      <div className="st-meter-rule">
+        <label className="m-field"><span>Tarifa luz ($/kWh)</span><input className="m-input" type="number" min="0" step="0.01" value={draft.kwhRate} onChange={(event) => set(item.machine.id, { kwhRate: event.target.value })} placeholder="Falta configurar" /></label>
+        <label className="m-field"><span>Tarifa agua ($/m³)</span><input className="m-input" type="number" min="0" step="0.01" value={draft.waterRate} onChange={(event) => set(item.machine.id, { waterRate: event.target.value })} placeholder="Falta configurar" /></label>
+      </div>
+      <small className="st-muted">Puedes dejarlas vacías: mientras falte una tarifa no se genera corte de reembolso de ese medidor. La lectura inicial con foto se registra en el resumen mensual.</small>
       <label className="st-check"><input type="checkbox" checked={draft.excludePromotionFunded} onChange={(event) => set(item.machine.id, { excludePromotionFunded: event.target.checked })} />No contar garrafones regalados ni lo pagado con saldo de promoción</label>
       <div><button type="button" className="m-button" disabled={busy === item.machine.id} onClick={() => save(item)}>Guardar regla</button></div>
     </div>; })}
