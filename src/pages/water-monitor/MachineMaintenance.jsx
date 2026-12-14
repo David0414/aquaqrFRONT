@@ -6,11 +6,12 @@ import '../../components/maintenance/maintenance.css';
 
 const KIND_LABELS = { SANITIZATION: 'Sanitización', TECHNICAL: 'Revisión técnica', LAB: 'Laboratorio' };
 
+// Cada concepto lleva su propia foto de evidencia, como en el portal de mantenimiento anterior.
 const TECH_FIELDS = [
   { group: 'Agua de entrada', fields: [
     { key: 'rawChlorinePresent', label: '¿El agua cruda trae cloro?', type: 'bool' },
-    { key: 'chlorineAddedMl', label: 'Cloro agregado al tanque (ml)', type: 'number', hint: 'Si no traía, ~6 ml en 250 L' },
-    { key: 'tdsIn', label: 'TDS de entrada (ppm)', type: 'number', required: true },
+    { key: 'chlorineAddedMl', label: 'Cloro agregado al tanque (ml)', type: 'number', hint: 'Si no traía, ~6 ml en 250 L', when: (v) => v.rawChlorinePresent === false },
+    { key: 'tdsIn', label: 'TDS de entrada (ppm)', type: 'number' },
     { key: 'hardnessIn', label: 'Dureza de entrada', type: 'number' },
   ] },
   { group: 'Pretratamiento', fields: [
@@ -18,13 +19,15 @@ const TECH_FIELDS = [
     { key: 'carbonFilter', label: 'Filtro mixto (carbón)', type: 'select', options: ['Bien', 'Sucio', 'Se cambió'] },
     { key: 'chlorineAfterCarbon', label: '¿Hay cloro después del carbón?', type: 'bool', hint: 'Debe ser No' },
     { key: 'softenerSalt', label: 'Sal del suavizador', type: 'select', options: ['Bien', 'Se rellenó'] },
-    { key: 'hardnessOut', label: 'Dureza a la salida del suavizador', type: 'number' },
+    { key: 'hardnessOut', label: 'Dureza a la salida del suavizador', type: 'number', range: { max: 200 }, hint: 'Referencia: 200 mg/L o menos' },
   ] },
   { group: 'Ósmosis y producto', fields: [
-    { key: 'tdsOut', label: 'TDS del producto (ppm)', type: 'number', required: true },
+    { key: 'tdsOut', label: 'TDS del producto (ppm)', type: 'number', range: { min: 50, max: 300 }, hint: 'Referencia: 50 – 300 ppm' },
+    { key: 'ph', label: 'pH del producto', type: 'number', range: { min: 6.5, max: 8.5 }, hint: 'Referencia: 6.5 – 8.5' },
+    { key: 'freeChlorine', label: 'Cloro libre en producto (mg/L)', type: 'number', range: { min: 0.2, max: 1.5 }, hint: 'Referencia: 0.2 – 1.5 mg/L' },
     { key: 'pumpPressurePsi', label: 'Presión de la bomba (psi)', type: 'number' },
     { key: 'fillSeconds', label: 'Segundos para llenar 20 L', type: 'number' },
-    { key: 'volumeOk', label: '¿Salieron 20 L reales?', type: 'bool', hint: 'Si no, ajusta el Ccal en Controles' },
+    { key: 'volumeOk', label: '¿Salieron 20 L reales?', type: 'bool', hint: 'Si no, haz el ajuste de llenado en Controles' },
   ] },
   { group: 'Lámpara UV', fields: [
     { key: 'uvOn', label: '¿La lámpara UV enciende?', type: 'bool' },
@@ -37,44 +40,71 @@ const TECH_FIELDS = [
     { key: 'partnerSanitizationOk', label: '¿La sanitización semanal se ve bien?', type: 'bool' },
   ] },
 ];
+const ALL_TECH_FIELDS = TECH_FIELDS.flatMap((group) => group.fields);
+const FIELD_LABELS = Object.fromEntries(ALL_TECH_FIELDS.map((field) => [field.key, field.label]));
+const MAX_FIELD_PHOTOS = 2;
+const isEmpty = (value) => value === undefined || value === null || value === '';
+const outOfRange = (field, value) => Boolean(field.range && !isEmpty(value) && ((field.range.min !== undefined && Number(value) < field.range.min) || (field.range.max !== undefined && Number(value) > field.range.max)));
 
 function StatusCard({ icon, title, value, detail, tone }) {
   return <div className={`mt-status mt-tone-${tone || 'neutral'}`}><Icon name={icon} size={20} /><div><span>{title}</span><strong>{value}</strong>{detail && <small>{detail}</small>}</div></div>;
 }
 
+function FieldPhotos({ label, photos, onAdd, onRemove, missing }) {
+  return <div className={`mt-field-photos${missing ? ' is-missing' : ''}`}>
+    {photos.map((photo, index) => <div className="mt-photo mt-photo-sm" key={index}><img src={photo} alt={`Foto de ${label} ${index + 1}`} /><button type="button" aria-label={`Quitar foto de ${label}`} onClick={() => onRemove(index)}><Icon name="X" size={12} /></button></div>)}
+    {photos.length < MAX_FIELD_PHOTOS && <label className="mt-photo-take"><Icon name="Camera" size={16} /><span>{photos.length ? 'Otra foto' : 'Tomar foto'}</span><input type="file" accept="image/*" capture="environment" onChange={onAdd} hidden aria-label={`Foto de ${label}`} /></label>}
+    {missing && <small className="mt-photo-missing">Falta la foto</small>}
+  </div>;
+}
+
 function TechnicalForm({ onSubmit }) {
-  const [values, setValues] = useState({}), [photos, setPhotos] = useState([]), [notes, setNotes] = useState('');
-  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [saved, setSaved] = useState(null);
+  const [values, setValues] = useState({}), [photos, setPhotos] = useState({}), [extra, setExtra] = useState([]), [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), [saved, setSaved] = useState(null), [tried, setTried] = useState(false);
   const set = (key, value) => { setValues((current) => ({ ...current, [key]: value })); setError(''); };
+  const applies = (field) => !field.when || field.when(values);
   const tdsIn = Number(values.tdsIn), tdsOut = Number(values.tdsOut);
-  const rejection = tdsIn > 0 && values.tdsOut !== undefined && values.tdsOut !== '' ? Math.round((1 - tdsOut / tdsIn) * 1000) / 10 : null;
-  const addPhoto = async (event) => {
-    const file = event.target.files?.[0]; event.target.value = '';
-    if (!file) return;
-    try { const data = await imageFileToDataUrl(file); setPhotos((current) => [...current, data].slice(0, 3)); } catch (failure) { setError(failure.message); }
+  const rejection = tdsIn > 0 && !isEmpty(values.tdsOut) ? Math.round((1 - tdsOut / tdsIn) * 1000) / 10 : null;
+  const readPhoto = async (event) => { const file = event.target.files?.[0]; event.target.value = ''; return file ? imageFileToDataUrl(file) : null; };
+  const addFieldPhoto = (key) => async (event) => {
+    try { const data = await readPhoto(event); if (data) setPhotos((current) => ({ ...current, [key]: [...(current[key] || []), data].slice(0, MAX_FIELD_PHOTOS) })); setError(''); }
+    catch (failure) { setError(failure.message); }
   };
+  const removeFieldPhoto = (key) => (index) => setPhotos((current) => ({ ...current, [key]: (current[key] || []).filter((_, i) => i !== index) }));
+  const addExtra = async (event) => { try { const data = await readPhoto(event); if (data) setExtra((current) => [...current, data].slice(0, 3)); } catch (failure) { setError(failure.message); } };
   const submit = async (event) => {
     event.preventDefault(); if (busy) return;
-    if (values.tdsIn === undefined || values.tdsIn === '' || values.tdsOut === undefined || values.tdsOut === '') { setError('Captura el TDS de entrada y el de producto'); return; }
+    setTried(true);
+    const needed = ALL_TECH_FIELDS.filter(applies);
+    const missingValue = needed.find((field) => isEmpty(values[field.key]));
+    if (missingValue) { setError(`Falta capturar: ${missingValue.label}`); return; }
+    const missingPhoto = needed.find((field) => !(photos[field.key] || []).length);
+    if (missingPhoto) { setError(`Falta foto en: ${missingPhoto.label}`); return; }
+    const byField = Object.fromEntries(needed.map((field) => [field.key, photos[field.key]]));
+    const readings = Object.fromEntries(needed.map((field) => [field.key, values[field.key]]));
     setBusy(true); setError('');
-    try { const data = await onSubmit({ readings: values, photos, notes }); setSaved(data?.record?.data || {}); }
+    try { const data = await onSubmit({ readings, photos: { byField, extra }, notes }); setSaved(data?.record?.data || {}); }
     catch (failure) { setError(failure.message); } finally { setBusy(false); }
   };
-  if (saved) return <div className="mt-success" role="status"><Icon name="CircleCheck" size={22} /><div><strong>Revisión técnica guardada</strong><span>{saved.rejectionPercent != null ? `Rechazo de membrana: ${saved.rejectionPercent}%` : 'Registro guardado.'}</span></div></div>;
-  return <form className="mt-form" onSubmit={submit}>
+  if (saved) return <div className="mt-success" role="status"><Icon name="CircleCheck" size={22} /><div><strong>Revisión técnica guardada</strong><span>{saved.rejectionPercent != null ? `Rechazo de membrana: ${saved.rejectionPercent}%` : 'Registro guardado.'}{saved.outOfRange?.length ? ` · Fuera de rango: ${saved.outOfRange.map((key) => FIELD_LABELS[key] || key).join(', ')}` : ''}</span></div></div>;
+  const pending = ALL_TECH_FIELDS.filter(applies).filter((field) => !(photos[field.key] || []).length).length;
+  return <form className="mt-form" onSubmit={submit} noValidate>
+    <p className="mt-hint">Cada concepto necesita su foto de evidencia. {pending ? `Faltan ${pending} foto${pending === 1 ? '' : 's'}.` : 'Todas las fotos listas.'}</p>
     {TECH_FIELDS.map((group) => <fieldset key={group.group} className="mt-group"><legend>{group.group}</legend><div className="mt-grid">
-      {group.fields.map((field) => <label key={field.key} className="mt-field"><span>{field.label}{field.required ? ' *' : ''}</span>
-        {field.type === 'number' && <input type="number" inputMode="decimal" step="any" min="0" value={values[field.key] ?? ''} onChange={(event) => set(field.key, event.target.value)} />}
-        {field.type === 'bool' && <select value={values[field.key] === undefined ? '' : String(values[field.key])} onChange={(event) => set(field.key, event.target.value === '' ? undefined : event.target.value === 'true')}>
+      {group.fields.filter(applies).map((field) => { const bad = outOfRange(field, values[field.key]); return <div key={field.key} className={`mt-field mt-field-row${bad ? ' is-out' : ''}`}>
+        <label htmlFor={`tech-${field.key}`}>{field.label} *</label>
+        {field.type === 'number' && <input id={`tech-${field.key}`} type="number" inputMode="decimal" step="any" min="0" value={values[field.key] ?? ''} onChange={(event) => set(field.key, event.target.value)} aria-invalid={bad || undefined} />}
+        {field.type === 'bool' && <select id={`tech-${field.key}`} value={values[field.key] === undefined ? '' : String(values[field.key])} onChange={(event) => set(field.key, event.target.value === '' ? undefined : event.target.value === 'true')}>
           <option value="">—</option><option value="true">Sí</option><option value="false">No</option></select>}
-        {field.type === 'select' && <select value={values[field.key] ?? ''} onChange={(event) => set(field.key, event.target.value || undefined)}>
+        {field.type === 'select' && <select id={`tech-${field.key}`} value={values[field.key] ?? ''} onChange={(event) => set(field.key, event.target.value || undefined)}>
           <option value="">—</option>{field.options.map((option) => <option key={option} value={option}>{option}</option>)}</select>}
-        {field.hint && <small>{field.hint}</small>}
-      </label>)}
+        {bad ? <small className="mt-out">Fuera de rango · {field.hint}</small> : field.hint && <small>{field.hint}</small>}
+        <FieldPhotos label={field.label} photos={photos[field.key] || []} onAdd={addFieldPhoto(field.key)} onRemove={removeFieldPhoto(field.key)} missing={tried && !(photos[field.key] || []).length} />
+      </div>; })}
     </div>{group.group === 'Ósmosis y producto' && rejection !== null && <p className="mt-calc">Rechazo de membrana calculado: <strong>{rejection}%</strong></p>}</fieldset>)}
-    <div className="mt-photos-label">Fotos (opcional, hasta 3)</div>
-    <div className="mt-photos">{photos.map((photo, index) => <div className="mt-photo" key={index}><img src={photo} alt={`Foto ${index + 1}`} /><button type="button" aria-label={`Quitar foto ${index + 1}`} onClick={() => setPhotos((current) => current.filter((_, i) => i !== index))}><Icon name="X" size={14} /></button></div>)}
-      {photos.length < 3 && <label className="mt-photo-add"><Icon name="Camera" size={22} /><span>Agregar foto</span><input type="file" accept="image/*" capture="environment" onChange={addPhoto} hidden /></label>}</div>
+    <div className="mt-photos-label">Fotos extra (opcional, hasta 3)</div>
+    <div className="mt-photos">{extra.map((photo, index) => <div className="mt-photo" key={index}><img src={photo} alt={`Foto extra ${index + 1}`} /><button type="button" aria-label={`Quitar foto extra ${index + 1}`} onClick={() => setExtra((current) => current.filter((_, i) => i !== index))}><Icon name="X" size={14} /></button></div>)}
+      {extra.length < 3 && <label className="mt-photo-add"><Icon name="Camera" size={22} /><span>Agregar foto</span><input type="file" accept="image/*" capture="environment" onChange={addExtra} hidden /></label>}</div>
     <label className="mt-notes"><span>Observaciones</span><textarea rows={3} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
     {error && <p className="mt-error" role="alert">{error}</p>}
     <button className="mt-submit" type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar revisión técnica'}</button>
@@ -138,7 +168,7 @@ export default function MachineMaintenance({ machine, isAdmin, request }) {
     try {
       const result = await request(`${base}/records/${encodeURIComponent(record.id)}/media`);
       if (result.report) { openDataUrl(result.report); return; }
-      setMedia((current) => ({ ...current, [record.id]: result.photos || [] }));
+      setMedia((current) => ({ ...current, [record.id]: result.items || (result.photos || []).map((src) => ({ src, label: null })) }));
     } catch (failure) { setError(failure.message); }
   };
 
@@ -176,9 +206,11 @@ export default function MachineMaintenance({ machine, isAdmin, request }) {
         <div><strong>{KIND_LABELS[record.kind] || record.kind}</strong><span>{formatDate(record.performedAt)} · {record.performedBy?.name || record.performedBy?.email || 'Administrador'}</span>
           {record.kind === 'LAB' && <span>Resultado: {record.labResult === 'APTO' ? 'Apto' : 'No apto'}</span>}
           {record.kind === 'TECHNICAL' && record.data?.rejectionPercent != null && <span>TDS {record.data.tdsIn} → {record.data.tdsOut} ppm · rechazo {record.data.rejectionPercent}%</span>}
+          {record.kind === 'TECHNICAL' && record.data?.ph != null && <span>pH {record.data.ph} · cloro libre {record.data.freeChlorine ?? '—'} mg/L</span>}
+          {record.kind === 'TECHNICAL' && record.data?.outOfRange?.length > 0 && <span className="mt-out">Fuera de rango: {record.data.outOfRange.map((key) => FIELD_LABELS[key] || key).join(', ')}</span>}
           {record.notes && <span>{record.notes}</span>}</div>
         <button type="button" className="m-button" onClick={() => showMedia(record)}>{record.kind === 'LAB' ? 'Ver reporte' : media[record.id] ? 'Ocultar fotos' : 'Ver fotos'}</button>
-        {Array.isArray(media[record.id]) && <div className="mt-log-photos">{media[record.id].length ? media[record.id].map((photo, index) => <img key={index} src={photo} alt={`Evidencia ${index + 1}`} />) : <span>Sin fotos</span>}</div>}
+        {Array.isArray(media[record.id]) && <div className="mt-log-photos">{media[record.id].length ? media[record.id].map((photo, index) => <figure key={index} className="mt-log-photo"><img src={photo.src} alt={photo.label ? `Evidencia: ${photo.label}` : `Evidencia ${index + 1}`} />{photo.label && <figcaption>{photo.label}{record.data?.[photo.fieldKey] !== undefined && record.data?.[photo.fieldKey] !== null ? `: ${record.data[photo.fieldKey] === true ? 'Sí' : record.data[photo.fieldKey] === false ? 'No' : record.data[photo.fieldKey]}` : ''}</figcaption>}</figure>) : <span>Sin fotos</span>}</div>}
       </li>)}</ul>}
     </section>
   </div>;
