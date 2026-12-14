@@ -413,9 +413,11 @@
 .m-next-body p { font-size: 12px; color: var(--m-muted); line-height: 1.6; }
 
 /* Foto real (giro 360°) de la máquina */
-.machine-photo-scene .machine-photo { position: absolute; inset: 6px 0 22px; margin: 0 auto; aspect-ratio: 480 / 576; height: calc(100% - 28px); background-repeat: no-repeat; filter: drop-shadow(0 10px 14px #0f2b3a33); }
+.machine-photo-scene { container-type: size; }
+.machine-photo-scene .machine-photo { position: absolute; inset: 6px 0 22px; margin: 0 auto; aspect-ratio: 480 / 576; height: min(calc(100cqh - 28px), calc(100cqw * 1.2)); background-repeat: no-repeat; filter: drop-shadow(0 10px 14px #0f2b3a33); }
 .machine-photo-scene.is-interactive .machine-photo { cursor: grab; touch-action: pan-y; }
 .machine-photo-scene.is-interactive .machine-photo:active { cursor: grabbing; }
-.machine-photo-scene.machine-scene-compact .machine-photo { inset: 12px 0 14px; height: calc(100% - 26px); }
+.machine-photo-scene.machine-scene-compact .machine-photo { inset: 12px 0 14px; height: min(calc(100cqh - 26px), calc(100cqw * 1.2)); }
+@media (max-width: 580px) { .m-machine-hero .machine-rotate { padding: 4px 7px; } .m-machine-hero .machine-rotate-text { display: none; } }
 
 .m-field-hint { display: block; margin-top: 6px; font-size: 11px; color: var(--m-muted); }
