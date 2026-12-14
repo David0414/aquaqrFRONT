@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import MachineMaintenance, { MaintenanceAlerts } from './MachineMaintenance';
+import PartnerSettlements from './PartnerSettlements';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useClerk } from '@clerk/clerk-react';
 import Agua24Brand from '../../components/Agua24Brand';
@@ -26,7 +27,7 @@ const sections = [
   { key: 'qr', label: 'Código QR', icon: 'QrCode' },
   { key: 'maintenance', label: 'Mantenimiento', icon: 'SprayCan' },
 ];
-const adminPages = [{ key: 'machines', label: 'Máquinas', icon: 'Boxes' }, { key: 'partners', label: 'Socios', icon: 'Users' },
+const adminPages = [{ key: 'machines', label: 'Máquinas', icon: 'Boxes' }, { key: 'partners', label: 'Socios', icon: 'Users' }, { key: 'settlements', label: 'Cortes', icon: 'ReceiptText' },
   { key: 'rates', label: 'Tarifas Premium', icon: 'Crown' }, { key: 'promotions', label: 'Promociones', icon: 'Gift' }];
 
 const AGUA24_WHATSAPP = import.meta.env.VITE_AGUA24_WHATSAPP || '524423397585';
@@ -47,7 +48,8 @@ export default function WaterMonitor() {
   const access = useManagementAccess(), isAdmin = access?.role === 'ADMIN';
   const { setTelemetryEnabled } = useDispenseFlow();
   const params = new URLSearchParams(location.search);
-  const page = isAdmin && ['partners', 'rates', 'promotions'].includes(params.get('view')) ? params.get('view') : 'machines';
+  const page = isAdmin && ['partners', 'rates', 'promotions', 'settlements'].includes(params.get('view')) ? params.get('view')
+    : !isAdmin && params.get('view') === 'settlements' ? 'settlements' : 'machines';
   const selectedId = page === 'machines' ? params.get('machineId') : null;
   const section = params.get('premiumPayment') ? 'premium' : ['controls', 'premium', 'settings', 'qr', 'maintenance', ...(isAdmin ? ['assignment'] : [])].includes(params.get('section')) ? params.get('section') : 'controls';
   const ops = useMachineManagement(selectedId), { machine, summary, request } = ops;
@@ -94,7 +96,7 @@ export default function WaterMonitor() {
   const lastTelemetryTime = ops.telemetry?.lastSeenAt && Number.isFinite(new Date(ops.telemetry.lastSeenAt).getTime())
     ? new Date(ops.telemetry.lastSeenAt).toLocaleTimeString('es-MX') : null;
   const visibleSections = isAdmin ? [...sections, { key: 'assignment', label: 'Socio responsable', icon: 'UserRoundCheck' }] : sections;
-  const navigation = isAdmin ? adminPages : [{ key: 'machines', label: 'Mis máquinas', icon: 'Boxes' }];
+  const navigation = isAdmin ? adminPages : [{ key: 'machines', label: 'Mis máquinas', icon: 'Boxes' }, { key: 'settlements', label: 'Mis cortes', icon: 'ReceiptText' }];
 
   return <div className={`management-panel management-workspace ${darkMode ? 'management-dark' : 'management-light'}`}>
     <aside className="m-sidebar"><div className="m-brand"><Agua24Brand className="m-brand-logo" showTagline={false} /></div><div className="m-workspace-label"><span className="m-workspace-dot" />{isAdmin ? 'Administración' : 'Espacio de socio'}</div>
@@ -128,6 +130,7 @@ export default function WaterMonitor() {
           </div>
         </div>)}
         {isAdmin && page === 'partners' && <div className="m-page-enter" key="partners"><PartnersManager partners={partners} loading={partnersLoading} request={request} onChanged={refreshAll} onOpenMachine={(id) => go('machines', id, 'assignment')} /></div>}
+        {page === 'settlements' && <div className="m-page-enter" key="settlements"><PartnerSettlements isAdmin={isAdmin} request={request} partners={partners} initialMonth={/^\d{4}-\d{2}$/.test(params.get('month') || '') ? params.get('month') : undefined} /></div>}
         {isAdmin && page === 'rates' && <div className="m-page-enter" key="rates"><PremiumRates request={request} /></div>}
         {isAdmin && page === 'promotions' && <div className="m-page-enter" key="promotions"><PromotionSettings promotions={summary.promotions} request={request} onChanged={ops.refresh} /></div>}
       </main>

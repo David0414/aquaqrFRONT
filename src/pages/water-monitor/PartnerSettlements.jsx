@@ -1,0 +1,273 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Icon from '../../components/AppIcon';
+import ManagementDialog from './ManagementDialog';
+import { money } from './useMachineManagement';
+import { fileToDataUrl, imageFileToDataUrl, openDataUrl } from '../../lib/maintenanceMedia';
+import './settlements.css';
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const GARRAFON_LITERS = 20;
+
+export function dayLabel(day) {
+  if (!day) return '—';
+  const date = new Date(`${day}T12:00:00Z`);
+  const label = `${DAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()].slice(0, 3)}`;
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+export const monthLabel = (month) => { const [year, m] = String(month).split('-').map(Number); return `${MONTHS[m - 1]} ${year}`; };
+const garrafones = (liters) => Math.round((Number(liters) || 0) / GARRAFON_LITERS * 10) / 10;
+const ruleText = (rule) => {
+  if (rule?.type === 'EVA_FEE') return `Agua/24 retiene ${money(rule.feePerGarrafonCents)} por garrafón`;
+  if (rule?.type === 'TIERED_MONTHLY') return `Diario ${rule.percent}% · escala ${(rule.tiers || []).map((tier) => `${tier.upTo ? `≤${tier.upTo}` : 'más'}: ${tier.pct}%`).join(', ')} + IVA`;
+  return `${rule?.percent ?? 20}% de la venta + IVA ${rule?.ivaPercent ?? 16}%`;
+};
+const KIND_TITLES = { MONTHLY_DIFF: 'Diferencia por escala', REIMBURSEMENT: 'Reembolso de agua y luz' };
+export function settlementTitle(item) {
+  return item.kind && item.kind !== 'DAILY' ? `${KIND_TITLES[item.kind] || 'Ajuste'} · ${monthLabel(item.month || item.day.slice(0, 7))}` : dayLabel(item.day);
+}
+function currentMonth() {
+  const now = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit' }).format(new Date());
+  return now.slice(0, 7);
+}
+function lastMonths(count = 12) {
+  const [year, month] = currentMonth().split('-').map(Number);
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(Date.UTC(year, month - 1 - index, 1));
+    return date.toISOString().slice(0, 7);
+  });
+}
+
+function PayDialog({ item, request, onClose, onPaid }) {
+  const [receipt, setReceipt] = useState(null), [reference, setReference] = useState('');
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const pick = async (event) => {
+    const file = event.target.files?.[0]; event.target.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = /^image\//.test(file.type) ? await imageFileToDataUrl(file, { maxSide: 1600, quality: 0.75 }) : await fileToDataUrl(file);
+      if (!/^data:(image\/|application\/pdf)/.test(dataUrl)) throw new Error('Sube una foto o un PDF del comprobante');
+      setReceipt({ dataUrl, name: file.name }); setError('');
+    } catch (failure) { setError(failure.message); }
+  };
+  const submit = async (event) => {
+    event.preventDefault(); if (busy) return;
+    if (!receipt) { setError('Sube el comprobante de la transferencia'); return; }
+    setBusy(true); setError('');
+    try {
+      const result = await request(`/api/settlements/${encodeURIComponent(item.id)}/pay`, { method: 'POST', body: JSON.stringify({ receipt, reference: reference.trim() || undefined }) });
+      onPaid(result.item);
+    } catch (failure) { setError(failure.message); setBusy(false); }
+  };
+  return <ManagementDialog title="Registrar transferencia" description={`${item.partner?.name || item.partner?.email || 'Socio'} · ${settlementTitle(item)}`} busy={busy} onClose={onClose}>
+    <form className="st-pay" onSubmit={submit}>
+      <div className="st-pay-amount"><span>Monto a transferir</span><strong>{money(item.payableCents)}</strong><small>{item.kind === 'REIMBURSEMENT' ? 'Reembolso de agua y luz' : `${money(item.shareCents)} + IVA ${money(item.ivaCents)}`}</small></div>
+      <label className="st-upload">
+        <input type="file" accept="image/*,application/pdf" onChange={pick} />
+        <Icon name={receipt ? 'FileCheck2' : 'Upload'} size={22} />
+        <span>{receipt ? receipt.name : 'Sube el comprobante del banco (foto o PDF)'}</span>
+      </label>
+      {receipt && /^data:image\//.test(receipt.dataUrl) && <img className="st-receipt-preview" src={receipt.dataUrl} alt="Vista previa del comprobante" />}
+      <label className="m-field"><span>Referencia o folio (opcional)</span><input className="m-input" value={reference} maxLength={80} onChange={(event) => setReference(event.target.value)} placeholder="Ej. 1234567" /></label>
+      {error && <p role="alert" className="m-notice m-error">{error}</p>}
+      <div className="m-dialog-actions"><button type="button" className="m-button" onClick={onClose} disabled={busy}>Cancelar</button>
+        <button type="submit" className="m-button m-primary" disabled={busy}><Icon name="CheckCircle2" size={16} />{busy ? 'Guardando…' : 'Marcar como pagado'}</button></div>
+    </form>
+  </ManagementDialog>;
+}
+
+function ReimbursementEditor({ data, request, onSaved }) {
+  const initial = (concept, unit) => { const found = (data.reimbursements || []).find((item) => item.concept === concept); return { quantity: found?.quantity ?? '', amount: found ? String(found.amountCents / 100) : '', unit }; };
+  const [rows, setRows] = useState(() => ({ Agua: initial('Agua', 'L'), Luz: initial('Luz', 'kWh') }));
+  const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const machineId = data.machines[0]?.machineId;
+  if (!machineId) return null;
+  const set = (concept, key, value) => setRows((current) => ({ ...current, [concept]: { ...current[concept], [key]: value } }));
+  const save = async () => {
+    setBusy(true); setMessage('');
+    try {
+      const items = Object.entries(rows).map(([concept, row]) => ({ concept, unit: row.unit, quantity: row.quantity === '' ? null : Number(row.quantity), amountCents: Math.round(Number(row.amount || 0) * 100) }));
+      await request('/api/settlements/monthly/reimbursements', { method: 'PUT', body: JSON.stringify({ partnerId: data.partner.id, month: data.month, machineId, items }) });
+      setMessage('Reembolso guardado. Se agregó como corte pendiente.'); onSaved();
+    } catch (failure) { setMessage(failure.message); } finally { setBusy(false); }
+  };
+  return <section className="m-surface st-reimburse st-no-print"><h3><Icon name="Zap" size={17} />Reembolso de agua y luz</h3><p className="st-muted">Captura lo consumido en el mes según el reporte del medidor. Se suma como corte a pagar junto con el cierre.</p>
+    {Object.entries(rows).map(([concept, row]) => <div key={concept} className="st-reimburse-row"><strong>{concept}</strong>
+      <label className="m-field"><span>Cantidad ({row.unit})</span><input className="m-input" type="number" min="0" step="0.01" value={row.quantity} onChange={(event) => set(concept, 'quantity', event.target.value)} /></label>
+      <label className="m-field"><span>Monto ($)</span><input className="m-input" type="number" min="0" step="0.01" value={row.amount} onChange={(event) => set(concept, 'amount', event.target.value)} /></label></div>)}
+    <div className="st-reimburse-actions"><button type="button" className="m-button" disabled={busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar reembolso'}</button>{message && <span className="st-muted">{message}</span>}</div>
+  </section>;
+}
+
+function MonthlySummary({ isAdmin, request, partners, onClose, initialMonth }) {
+  const [month, setMonth] = useState(initialMonth || lastMonths(2)[1]), [partnerId, setPartnerId] = useState(partners[0]?.id || '');
+  const [data, setData] = useState(null), [error, setError] = useState(''), [loading, setLoading] = useState(false), [version, setVersion] = useState(0);
+  const [sendMsg, setSendMsg] = useState('');
+  useEffect(() => {
+    if (isAdmin && !partnerId) return undefined;
+    let cancelled = false; setLoading(true);
+    request(`/api/settlements/monthly?month=${month}${isAdmin ? `&partnerId=${encodeURIComponent(partnerId)}` : ''}`)
+      .then((result) => { if (!cancelled) { setData(result); setError(''); } })
+      .catch((failure) => { if (!cancelled) setError(failure.message); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [isAdmin, partnerId, month, request, version]);
+  const resend = async () => {
+    setSendMsg('');
+    try { await request('/api/settlements/monthly/send', { method: 'POST', body: JSON.stringify({ partnerId: data.partner.id, month }) }); setSendMsg('Resumen enviado por correo.'); setVersion((value) => value + 1); }
+    catch (failure) { setSendMsg(failure.message); }
+  };
+  const totals = data?.totals;
+  const closed = month < currentMonth();
+  return <div className="st-summary-overlay" role="dialog" aria-modal="true" aria-label="Resumen mensual">
+    <div className="st-summary-toolbar">
+      <button type="button" className="m-button" onClick={onClose}><Icon name="ArrowLeft" size={16} />Volver</button>
+      <select className="m-input" value={month} onChange={(event) => setMonth(event.target.value)} aria-label="Mes">{lastMonths().map((value) => <option key={value} value={value}>{monthLabel(value)}{value === currentMonth() ? ' (en curso)' : ''}</option>)}</select>
+      {isAdmin && <select className="m-input" value={partnerId} onChange={(event) => setPartnerId(event.target.value)} aria-label="Socio">{partners.map((partner) => <option key={partner.id} value={partner.id}>{partner.name || partner.email}</option>)}</select>}
+      <button type="button" className="m-button m-primary" onClick={() => window.print()} disabled={!totals}><Icon name="Download" size={16} />Descargar PDF</button>
+      {isAdmin && closed && totals && <button type="button" className="m-button" onClick={resend}><Icon name="Mail" size={16} />{data.emailedAt ? 'Reenviar correo' : 'Enviar correo'}</button>}
+      {sendMsg && <span className="st-muted">{sendMsg}</span>}
+    </div>
+    {!closed && <p className="m-notice">El mes aún no cierra: el porcentaje de la escala y la diferencia son preliminares.</p>}
+    <article className="st-sheet">
+      <header><div><p className="m-kicker">AGUA/24 · RESUMEN MENSUAL</p><h1>{monthLabel(month)}</h1></div><div className="st-sheet-to"><span>Socio</span><strong>{data?.partner?.name || data?.partner?.email || '—'}</strong><small>{data?.partner?.email}</small></div></header>
+      {loading && <p className="st-muted">Cargando resumen…</p>}
+      {error && <p role="alert" className="m-notice m-error">{error}</p>}
+      {totals && <>
+        <table className="st-sheet-table"><thead><tr><th>Máquina</th><th>Garrafones</th><th>Venta</th><th>%</th><th>Participación</th></tr></thead>
+          <tbody>{data.machines.length ? data.machines.map((line) => <tr key={line.machineId}><td>{line.machine?.name || line.machineId}<small>{line.machine?.address || line.machine?.location || ''}</small><small>{ruleText(line.rule)}</small>{line.promoExcludedCents > 0 && <small>No incluye {money(line.promoExcludedCents)} pagados con saldo de promoción</small>}</td><td>{line.garrafones}</td><td>{money(line.salesCents)}</td><td>{line.percent}%</td><td>{money(line.shareCents)}</td></tr>)
+            : <tr><td colSpan={5} className="st-muted">Sin ventas en este mes.</td></tr>}</tbody></table>
+        <div className="st-sheet-totals">
+          <div><span>Venta total del mes</span><strong>{money(totals.salesCents)}</strong></div>
+          <div><span>Garrafones</span><strong>{totals.garrafones}</strong></div>
+          <div><span>Porcentaje aplicado</span><strong>{totals.percent != null ? `${totals.percent}%` : 'Por máquina'}</strong></div>
+          <div><span>Subtotal (participación del socio)</span><strong>{money(totals.shareCents)}</strong></div>
+          <div><span>IVA</span><strong>{money(totals.ivaCents)}</strong></div>
+          <div className="st-total"><span>Total a facturar</span><strong>{money(totals.payableCents)}</strong></div>
+          <div><span>Cortes diarios ({data.machines[0]?.rule?.percent ?? 20}%)</span><strong>{money(totals.dailyPayableCents)}</strong></div>
+          <div><span>Diferencia por escala</span><strong>{money(totals.diffCents)}</strong></div>
+          {totals.reimbursementCents > 0 && <div><span>Reembolso de agua y luz</span><strong>{money(totals.reimbursementCents)}</strong></div>}
+          {totals.rentCents > 0 && <div><span>Renta del mes</span><strong>-{money(totals.rentCents)}</strong></div>}
+          <div><span>Transferido</span><strong>{money(totals.paidCents)}</strong></div>
+          <div className={totals.pendingCents ? 'st-diff' : ''}><span>Pendiente por transferir</span><strong>{money(totals.pendingCents)}</strong></div>
+        </div>
+        {data.reimbursements?.length > 0 && <><h2>Reembolso de agua y luz</h2><table className="st-sheet-table"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Monto</th></tr></thead>
+          <tbody>{data.reimbursements.map((item) => <tr key={item.concept}><td>{item.concept}</td><td>{item.quantity != null ? `${item.quantity} ${item.unit || ''}` : '—'}</td><td>{money(item.amountCents)}</td></tr>)}</tbody></table></>}
+        <h2>Detalle de cortes</h2>
+        <table className="st-sheet-table st-sheet-days"><thead><tr><th>Corte</th><th>Garrafones</th><th>Venta</th><th>A pagar</th><th>Estado</th></tr></thead>
+          <tbody>{data.settlements.map((row) => <tr key={row.id}><td>{settlementTitle(row)}{data.machines.length > 1 ? <small>{row.machineId}</small> : null}</td><td>{row.kind === 'DAILY' ? garrafones(row.countedLiters ?? row.liters) : row.detail?.garrafones ?? '—'}</td><td>{row.kind === 'DAILY' ? money(row.salesCents) : '—'}</td><td>{money(row.payableCents)}</td><td>{row.status === 'PAID' ? `Pagado${row.reference ? ` · ${row.reference}` : ''}` : `Pendiente · límite ${dayLabel(row.dueDay)}`}</td></tr>)}</tbody></table>
+        <p className="st-sheet-foot">Para facturar la participación: subtotal {money(totals.shareCents)}, IVA {money(totals.ivaCents)}, total {money(totals.payableCents)}. Generado por la app de Agua/24.</p>
+      </>}
+    </article>
+    {isAdmin && totals && <ReimbursementEditor key={`${data.partner?.id}:${month}`} data={data} request={request} onSaved={() => setVersion((value) => value + 1)} />}
+  </div>;
+}
+
+const DEFAULT_TIERS = [{ upTo: 300, pct: 20 }, { upTo: 400, pct: 22 }, { upTo: '', pct: 25 }];
+function RulesEditor({ request }) {
+  const [items, setItems] = useState(null), [drafts, setDrafts] = useState({}), [message, setMessage] = useState(''), [busy, setBusy] = useState('');
+  const load = useCallback(() => request('/api/settlements/rules').then((data) => setItems((data.items || []).filter((item) => item.machine.partnerId))).catch((failure) => setMessage(failure.message)), [request]);
+  useEffect(() => { load(); }, [load]);
+  if (!items?.length) return null;
+  const draftFor = (item) => drafts[item.machine.id] || {
+    percent: item.rule?.percent ?? 20, ivaPercent: item.rule?.ivaPercent ?? 16, startDay: item.rule?.startDay || '',
+    active: item.rule ? item.rule.active : false, excludePromotionFunded: item.rule ? item.rule.excludePromotionFunded !== false : true,
+    tiers: (item.rule?.tiers || DEFAULT_TIERS).map((tier) => ({ upTo: tier.upTo ?? '', pct: tier.pct })),
+  };
+  const set = (id, patch) => setDrafts((current) => ({ ...current, [id]: { ...draftFor(items.find((item) => item.machine.id === id)), ...current[id], ...patch } }));
+  const setTier = (id, index, key, value) => { const draft = draftFor(items.find((item) => item.machine.id === id)); const tiers = draft.tiers.map((tier, i) => (i === index ? { ...tier, [key]: value } : tier)); set(id, { tiers }); };
+  const save = async (item) => {
+    const draft = draftFor(item); setBusy(item.machine.id); setMessage('');
+    try {
+      const tiers = draft.tiers.map((tier) => ({ ...(tier.upTo === '' || tier.upTo == null ? {} : { upTo: Number(tier.upTo) }), pct: Number(tier.pct) }));
+      await request(`/api/settlements/rules/${encodeURIComponent(item.machine.id)}`, { method: 'PUT', body: JSON.stringify({ type: 'TIERED_MONTHLY', percent: Number(draft.percent), ivaPercent: Number(draft.ivaPercent), tiers, payDays: 2, monthlyDiffDays: 5, excludePromotionFunded: draft.excludePromotionFunded, startDay: draft.startDay || undefined, active: draft.active }) });
+      setMessage(`Regla guardada para ${item.machine.name || item.machine.id}.`); load();
+    } catch (failure) { setMessage(failure.message); } finally { setBusy(''); }
+  };
+  return <details className="m-surface st-rules"><summary><Icon name="Percent" size={18} />Reglas de reparto por máquina</summary>
+    {items.map((item) => { const draft = draftFor(item); return <div key={item.machine.id} className="st-rule">
+      <div className="st-rule-head"><div><strong>{item.machine.name || item.machine.id}</strong><small>{item.machine.partner?.name || item.machine.partner?.email}</small></div>
+        <label className="st-check"><input type="checkbox" checked={draft.active} onChange={(event) => set(item.machine.id, { active: event.target.checked })} />Generar cortes</label></div>
+      <div className="st-rule-grid">
+        <label className="m-field"><span>% diario</span><input className="m-input" type="number" min="0" max="100" step="0.5" value={draft.percent} onChange={(event) => set(item.machine.id, { percent: event.target.value })} /></label>
+        <label className="m-field"><span>IVA %</span><input className="m-input" type="number" min="0" max="100" value={draft.ivaPercent} onChange={(event) => set(item.machine.id, { ivaPercent: event.target.value })} /></label>
+        <label className="m-field"><span>Desde</span><input className="m-input" type="date" value={draft.startDay} onChange={(event) => set(item.machine.id, { startDay: event.target.value })} /></label>
+      </div>
+      <p className="st-rule-label">Escala mensual (garrafones del mes → % sobre todas las ventas)</p>
+      <div className="st-tiers">{draft.tiers.map((tier, index) => <div key={index} className="st-tier">
+        <label className="m-field"><span>{index === draft.tiers.length - 1 ? 'Más de' : 'Hasta'}</span>{index === draft.tiers.length - 1
+          ? <input className="m-input" value={draft.tiers[index - 1]?.upTo ?? ''} disabled aria-label="Último rango" />
+          : <input className="m-input" type="number" min="1" value={tier.upTo} onChange={(event) => setTier(item.machine.id, index, 'upTo', event.target.value)} />}</label>
+        <label className="m-field"><span>%</span><input className="m-input" type="number" min="0" max="100" step="0.5" value={tier.pct} onChange={(event) => setTier(item.machine.id, index, 'pct', event.target.value)} /></label></div>)}</div>
+      <label className="st-check"><input type="checkbox" checked={draft.excludePromotionFunded} onChange={(event) => set(item.machine.id, { excludePromotionFunded: event.target.checked })} />No contar garrafones regalados ni lo pagado con saldo de promoción</label>
+      <div><button type="button" className="m-button" disabled={busy === item.machine.id} onClick={() => save(item)}>Guardar regla</button></div>
+    </div>; })}
+    {message && <p className="st-muted">{message}</p>}
+  </details>;
+}
+
+export default function PartnerSettlements({ isAdmin, request, partners = [], initialMonth }) {
+  const [data, setData] = useState(null), [error, setError] = useState(''), [filter, setFilter] = useState('PENDING');
+  const [paying, setPaying] = useState(null), [summaryOpen, setSummaryOpen] = useState(Boolean(initialMonth)), [busyId, setBusyId] = useState('');
+  const load = useCallback(async () => {
+    try { setData(await request('/api/settlements')); setError(''); } catch (failure) { setError(failure.message); }
+  }, [request]);
+  useEffect(() => { load(); }, [load]);
+  const items = useMemo(() => (data?.items || []).filter((item) => filter === 'ALL' || item.status === filter), [data, filter]);
+  const paidThisMonth = useMemo(() => (data?.items || []).filter((item) => item.status === 'PAID' && item.paidAt && new Date(item.paidAt).toISOString().slice(0, 7) === currentMonth()).reduce((sum, item) => sum + item.payableCents, 0), [data]);
+  const partnerOptions = useMemo(() => {
+    const map = new Map(partners.map((partner) => [partner.id, partner]));
+    (data?.items || []).forEach((item) => item.partner && map.set(item.partner.id, item.partner));
+    return [...map.values()];
+  }, [partners, data]);
+  const openReceipt = async (item) => {
+    setBusyId(item.id);
+    try { const result = await request(`/api/settlements/${encodeURIComponent(item.id)}/receipt`); openDataUrl(result.receipt.dataUrl); }
+    catch (failure) { setError(failure.message); } finally { setBusyId(''); }
+  };
+  const unpay = async (item) => {
+    setBusyId(item.id);
+    try { await request(`/api/settlements/${encodeURIComponent(item.id)}/unpay`, { method: 'POST', body: '{}' }); await load(); }
+    catch (failure) { setError(failure.message); } finally { setBusyId(''); }
+  };
+
+  if (summaryOpen) return <MonthlySummary isAdmin={isAdmin} request={request} partners={partnerOptions} initialMonth={initialMonth} onClose={() => setSummaryOpen(false)} />;
+  return <div className="st-page">
+    <section className="st-heading"><div><p className="m-kicker">{isAdmin ? 'PAGOS A SOCIOS' : 'TUS CORTES'}</p><h1>Cortes</h1>
+      <p>{isAdmin ? 'Cada día cerrado se calcula la parte del socio al 20% + IVA; al cierre del mes se paga la diferencia por escala. Transfiere a tiempo y sube el comprobante.' : 'Lo que te corresponde de cada día de venta y el comprobante de cada transferencia.'}</p></div>
+      <button type="button" className="m-button m-primary" onClick={() => setSummaryOpen(true)} disabled={isAdmin && !partnerOptions.length}><Icon name="FileText" size={16} />Resumen mensual</button></section>
+    <div className="st-counters">
+      <div className={data?.overdueCount ? 'st-alert' : ''}><span>{isAdmin ? 'Por pagar' : 'Por recibir'}</span><strong>{money(data?.pendingCents)}</strong><small>{data?.pendingCount || 0} corte(s){data?.overdueCount ? ` · ${data.overdueCount} vencido(s)` : ''}</small></div>
+      <div><span>{isAdmin ? 'Pagado este mes' : 'Recibido este mes'}</span><strong>{money(paidThisMonth)}</strong><small>{monthLabel(currentMonth())}</small></div>
+    </div>
+    {error && <p role="alert" className="m-notice m-error">{error} <button onClick={load}>Reintentar</button></p>}
+    <div className="st-filter" role="tablist" aria-label="Filtrar cortes">{[['PENDING', 'Pendientes'], ['PAID', 'Pagados'], ['ALL', 'Todos']].map(([key, label]) => <button key={key} role="tab" aria-selected={filter === key} className={filter === key ? 'is-current' : ''} onClick={() => setFilter(key)}>{label}</button>)}</div>
+    {!data && !error && <div className="m-surface st-muted">Cargando cortes…</div>}
+    {data && !items.length && <div className="m-empty"><Icon name="ReceiptText" size={36} /><h2>{filter === 'PENDING' ? 'Sin cortes pendientes' : 'Aún no hay cortes'}</h2><p>Los cortes se generan solos cada día cerrado con ventas en máquinas que tienen regla de reparto.</p></div>}
+    <div className="st-list">{items.map((item) => <article key={item.id} className={`st-row ${item.overdue ? 'is-overdue' : ''}`}>
+      <div className="st-row-main"><strong>{settlementTitle(item)}</strong><span>{item.machine?.name || item.machineId}{isAdmin && item.partner ? ` · ${item.partner.name || item.partner.email}` : ''}</span>
+        {item.kind === 'DAILY' && item.promoExcludedCents > 0 && <small>Sin {money(item.promoExcludedCents)} de promoción</small>}</div>
+      {item.kind === 'REIMBURSEMENT'
+        ? <div className="st-row-figures st-row-figures-wide">{(item.detail?.reimbursements || []).map((line) => <div key={line.concept}><span>{line.concept}{line.quantity != null ? ` · ${line.quantity} ${line.unit || ''}` : ''}</span><b>{money(line.amountCents)}</b></div>)}<div className="st-pay-col"><span>A pagar</span><b>{money(item.payableCents)}</b></div></div>
+        : <div className="st-row-figures">
+          <div><span>Garrafones</span><b>{item.kind === 'MONTHLY_DIFF' ? item.detail?.garrafones : garrafones(item.countedLiters ?? item.liters)}</b></div>
+          <div><span>{item.kind === 'MONTHLY_DIFF' ? 'Venta del mes' : 'Venta'}</span><b>{money(item.salesCents)}</b></div>
+          <div><span>{item.kind === 'MONTHLY_DIFF' ? `Dif. ${item.detail?.percent}% vs ${item.rule?.percent ?? 20}%` : item.rule?.type === 'EVA_FEE' ? 'Al dueño' : `${item.rule?.percent ?? 20}%`}</span><b>{money(item.shareCents)}</b></div>
+          <div><span>IVA</span><b>{money(item.ivaCents)}</b></div>
+          <div className="st-pay-col"><span>A pagar</span><b>{money(item.payableCents)}</b></div>
+        </div>}
+      <div className="st-row-status">
+        {item.status === 'PAID'
+          ? <span className="m-badge m-green"><Icon name="CheckCircle2" size={13} />Pagado {item.paidAt ? new Date(item.paidAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : ''}</span>
+          : <span className={`m-badge ${item.overdue ? 'm-danger-badge' : 'm-amber'}`}><Icon name="Clock3" size={13} />{item.overdue ? 'Vencido' : 'Límite'} {dayLabel(item.dueDay)}</span>}
+        <div className="st-row-actions">
+          {item.status === 'PAID' && <button type="button" className="m-button" disabled={busyId === item.id} onClick={() => openReceipt(item)}><Icon name="Paperclip" size={15} />Comprobante</button>}
+          {isAdmin && item.status === 'PENDING' && <button type="button" className="m-button m-primary" onClick={() => setPaying(item)}><Icon name="Upload" size={15} />Marcar pagado</button>}
+          {isAdmin && item.status === 'PAID' && <button type="button" className="m-button st-link" disabled={busyId === item.id} onClick={() => unpay(item)}>Deshacer</button>}
+        </div>
+      </div>
+    </article>)}</div>
+    {isAdmin && <RulesEditor request={request} />}
+    {paying && <PayDialog item={paying} request={request} onClose={() => setPaying(null)} onPaid={() => { setPaying(null); load(); }} />}
+  </div>;
+}
