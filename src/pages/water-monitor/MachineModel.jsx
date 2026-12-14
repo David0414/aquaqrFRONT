@@ -31,6 +31,6 @@ export default function MachineModel({ machine, online = false, interactive = fa
     <div className="machine-photo" role="img" aria-label={`Máquina ${machine.id}${online ? ', en línea' : ''}`}
       style={frameStyle(frame)} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
     {interactive && <button type="button" className="machine-rotate" onClick={() => setFrame(0)} aria-label="Ver la máquina de frente">
-      {frame % FRAMES === 0 ? 'Arrastra para girarla' : 'Ver de frente'} <span aria-hidden="true">↻</span></button>}
+      <span className="machine-rotate-text">{frame % FRAMES === 0 ? 'Arrastra para girarla' : 'Ver de frente'}</span> <span aria-hidden="true">↻</span></button>}
   </div>;
 }
