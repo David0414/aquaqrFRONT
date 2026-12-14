@@ -421,3 +421,17 @@
 @media (max-width: 580px) { .m-machine-hero .machine-rotate { padding: 4px 7px; } .m-machine-hero .machine-rotate-text { display: none; } }
 
 .m-field-hint { display: block; margin-top: 6px; font-size: 11px; color: var(--m-muted); }
+
+/* Ajuste de llenado (calibración en mililitros) */
+.m-fill-test { display: grid; gap: 14px; }
+.m-fill-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.m-chip { min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--m-line); background: var(--m-paper); color: var(--m-ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.m-chip.is-on { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
+.m-chip:disabled { opacity: .55; cursor: default; }
+.m-fill-review { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--m-green-bg); font-size: 14px; line-height: 1.45; }
+.m-fill-review p { margin: 0; }
+.m-fill-result { display: flex; align-items: flex-start; gap: 8px; color: var(--m-primary); }
+.m-fill-tech { margin-top: 14px; }
+.m-fill-tech > div { display: grid; gap: 10px; }
+.m-urgent-note { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 18px; padding: 14px 16px; border: 2px solid #d63a3a; border-radius: 12px; background: #fdecec; color: #8e1d1d; font-size: 14px; line-height: 1.45; }
+.m-urgent-note strong { display: block; font-size: 15px; margin-bottom: 2px; }

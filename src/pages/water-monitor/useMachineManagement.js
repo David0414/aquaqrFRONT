@@ -80,12 +80,12 @@ export default function useMachineManagement(machineId) {
     finally { inFlight.current = false; setBusy(''); }
   };
 
-  const saveCalibration = async () => {
-    if (!machine || calibration?.machineId !== machine.id || inFlight.current) return;
-    const pulsesPerLiter = Number(cCalValue);
+  const saveCalibration = async (override) => {
+    if (!machine || calibration?.machineId !== machine.id || inFlight.current) return false;
+    const pulsesPerLiter = Number(override ?? cCalValue);
     if (!Number.isInteger(pulsesPerLiter) || pulsesPerLiter < 1 || pulsesPerLiter > 65535) {
-      showErrorToast('Ccal debe ser un número entero entre 1 y 65,535 pulsos por litro.');
-      return;
+      showErrorToast('El ajuste calculado no es válido. Revisa la medición.');
+      return false;
     }
     const target = machine;
     inFlight.current = true; setBusy('calibration');
@@ -98,8 +98,9 @@ export default function useMachineManagement(machineId) {
         setCalibration({ ...calibration, pulsesPerLiter: saved });
         setCCalValue(String(saved));
       }
-      showSuccessToast(`Ccal de ${target.name || target.id} guardada: ${pulsesPerLiter} pulsos/L.`);
-    } catch (failure) { showErrorToast(failure.message); }
+      showSuccessToast(`Ajuste de llenado guardado para ${target.name || target.id}.`);
+      return true;
+    } catch (failure) { showErrorToast(failure.message); return false; }
     finally { inFlight.current = false; setBusy(''); }
   };
 
