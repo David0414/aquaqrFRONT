@@ -23,8 +23,8 @@ const BottleSizeSelector = ({
 
     const labelFor = (liters) => {
       if (isSame(liters, quarter)) return `${liters}L de agua purificada`;
-      if (isSame(liters, half)) return `Medio garrafon de agua purificada`;
-      if (isSame(liters, garrafonLiters)) return `Garrafon completo`;
+      if (isSame(liters, half)) return `Medio garrafón de agua purificada`;
+      if (isSame(liters, garrafonLiters)) return `Garrafón completo`;
       return `${liters} litros`;
     };
 
@@ -39,7 +39,7 @@ const BottleSizeSelector = ({
   return (
     <div className={`bg-card border border-border rounded-xl p-6 ${className}`}>
       <h3 className="text-xl font-semibold text-text-primary mb-6">
-        Tamano de garrafon
+        Tamaño de garrafón
       </h3>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

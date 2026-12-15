@@ -199,7 +199,7 @@ export default function SelectAmount() {
               <Icon name={checkingConnection ? 'Loader2' : 'AlertTriangle'} size={28} className={checkingConnection ? 'animate-spin' : ''} />
             </div>
             <div className="mt-5 text-center">
-              <h2 className="text-2xl font-black text-slate-900">{checkingConnection ? 'Conectando con la máquina…' : 'Maquina sin conexion'}</h2>
+              <h2 className="text-2xl font-black text-slate-900">{checkingConnection ? 'Conectando con la máquina…' : 'Máquina sin conexión'}</h2>
             </div>
             <div className="mt-6">
               <Button
@@ -219,7 +219,7 @@ export default function SelectAmount() {
         machineId={machine.id}
         location={machine.location}
         connectionStatus={connectionStatus}
-        pricePerGarrafon={(pricePerLiterCents * 20) / 100}
+        pricePerGarrafon={(Number(pricesByLiters?.[20] ?? pricesByLiters?.['20']) > 0 ? Number(pricesByLiters?.[20] ?? pricesByLiters?.['20']) : pricePerLiterCents * 20) / 100}
         garrafonLiters={20}
       />
 

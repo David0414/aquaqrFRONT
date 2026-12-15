@@ -42,7 +42,7 @@ const MachineInfoCard = ({
           bgColor: 'bg-error/10',
           borderColor: 'border-error/20',
           icon: 'WifiOff',
-          text: 'Sin conexion',
+          text: 'Sin conexión',
         };
     }
   };
@@ -53,7 +53,7 @@ const MachineInfoCard = ({
     <div className={`rounded-xl border border-border bg-card p-4 ${className}`}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-lg font-semibold text-text-primary">Maquina #{machineId}</h3>
+          <h3 className="truncate text-lg font-semibold text-text-primary">Máquina #{machineId}</h3>
           <div className="mt-0.5 flex items-center space-x-2 text-text-secondary">
             <Icon name="MapPin" size={16} />
             <span className="truncate text-sm">{location}</span>
