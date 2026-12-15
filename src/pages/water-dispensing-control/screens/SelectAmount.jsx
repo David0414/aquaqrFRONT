@@ -191,7 +191,7 @@ export default function SelectAmount() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {!telemetryFresh ? (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 px-4 backdrop-blur-[2px]">
           <div className="w-full max-w-lg rounded-[2rem] border border-amber-200 bg-white p-6 shadow-[0_30px_80px_rgba(15,23,42,0.28)]">
@@ -261,7 +261,7 @@ export default function SelectAmount() {
         onBackHome={() => nav('/home-dashboard', { replace: true })}
       />
 
-      <div className="flex gap-3">
+      <div className="sticky bottom-14 z-20 -mx-4 flex gap-3 border-t border-border bg-background px-4 py-3 md:bottom-16">
         <Button
           variant={hasStartedFlow ? 'destructive' : 'secondary'}
           className="flex-1"

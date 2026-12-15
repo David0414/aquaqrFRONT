@@ -50,40 +50,27 @@ const MachineInfoCard = ({
   const status = getStatusConfig(connectionStatus);
 
   return (
-    <div className={`rounded-xl border border-border bg-card p-4 ${className}`}>
-      <div className="mb-3 flex items-start justify-between gap-3">
+    <div className={`rounded-xl border border-border bg-card px-4 py-3 ${className}`}>
+      <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-lg font-semibold text-text-primary">Máquina #{machineId}</h3>
-          <div className="mt-0.5 flex items-center space-x-2 text-text-secondary">
-            <Icon name="MapPin" size={16} />
-            <span className="truncate text-sm">{location}</span>
+          <h3 className="truncate text-base font-semibold text-text-primary">Máquina #{machineId}</h3>
+          <div className="flex items-center gap-1 text-text-secondary">
+            <Icon name="MapPin" size={14} />
+            <span className="truncate text-xs">{location}</span>
           </div>
         </div>
-
-        <div className={`flex items-center space-x-2 rounded-lg border px-3 py-1.5 ${status.bgColor} ${status.borderColor}`}>
+        <div className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 ${status.bgColor} ${status.borderColor}`}>
           <Icon
             name={status.icon}
-            size={16}
+            size={14}
             className={`${status.color} ${connectionStatus === 'connecting' ? 'animate-spin' : ''}`}
           />
-          <span className={`text-sm font-medium ${status.color}`}>{status.text}</span>
+          <span className={`text-xs font-medium ${status.color}`}>{status.text}</span>
         </div>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 border-t border-border pt-3 sm:grid-cols-2">
-        <div className="flex flex-col items-end text-right">
-          <span className="text-xs text-text-secondary">Precio {garrafonLiters}L</span>
-          <span className="text-xl font-semibold leading-tight text-primary tabular-nums">
-            {money(pricePerGarrafon)}
-          </span>
-        </div>
-
-        <div className="flex flex-col items-end text-right">
-          <span className="text-xs text-text-secondary">Precio/L</span>
-          <span className="text-xl font-semibold leading-tight text-text-primary tabular-nums">
-            {money(pricePerLiter)}
-          </span>
-        </div>
+      <div className="mt-2 flex items-baseline justify-between border-t border-border pt-2 text-sm">
+        <span className="text-text-secondary">Garrafón {garrafonLiters} L <strong className="text-primary tabular-nums">{money(pricePerGarrafon)}</strong></span>
+        <span className="text-text-secondary tabular-nums">{money(pricePerLiter)}/L</span>
       </div>
     </div>
   );

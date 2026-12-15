@@ -191,7 +191,7 @@ export default function WaterFlowLayout() {
         </div>
       </header>
 
-      <main className="px-4 py-6 pb-24">
+      <main className="px-4 pt-4 pb-20">
         <WaterFlowNavigationContext.Provider value={{ requestNavigation, shouldGuardExit }}>
           <Outlet />
         </WaterFlowNavigationContext.Provider>
