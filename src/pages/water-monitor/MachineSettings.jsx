@@ -3,7 +3,7 @@ import Icon from '../../components/AppIcon';
 import ManagementDialog from './ManagementDialog';
 
 const initialForm = (machine) => ({ id: machine?.id || '', name: machine?.name || '', location: machine?.location || '',
-  address: machine?.address || '', hardwareId: machine?.hardwareId || '', pricePerGarrafon: ((machine?.pricePerGarrafonCents ?? 3500) / 100).toFixed(2),
+  address: machine?.address || '', serialNumber: machine?.serialNumber || '', hardwareId: machine?.hardwareId || '', pricePerGarrafon: ((machine?.pricePerGarrafonCents ?? 3500) / 100).toFixed(2),
   price10L: machine?.price10LCents ? (machine.price10LCents / 100).toFixed(2) : '', price5L: machine?.price5LCents ? (machine.price5LCents / 100).toFixed(2) : '',
   status: machine?.status || 'ONLINE', isActive: machine?.isActive !== false, coinsEnabled: Boolean(machine?.coinsEnabled) });
 
@@ -20,7 +20,7 @@ export default function MachineSettings({ machine, isAdmin, request, onSaved, on
     setBusy(true); setError('');
     try {
       const payload = { ...form, id, price10L: form.price10L === '' ? null : form.price10L, price5L: form.price5L === '' ? null : form.price5L };
-      if (!isAdmin) { delete payload.coinsEnabled; delete payload.hardwareId; }
+      if (!isAdmin) { delete payload.coinsEnabled; delete payload.hardwareId; delete payload.serialNumber; }
       const data = await request(`/api/monitor-admin/machines${creating || machine?.detectedOnly ? '' : `/${encodeURIComponent(machine.id)}`}`, {
         method: creating || machine?.detectedOnly ? 'POST' : 'PUT', body: JSON.stringify(payload),
       });
@@ -42,6 +42,7 @@ export default function MachineSettings({ machine, isAdmin, request, onSaved, on
       <label className="m-field"><span>Nombre de la máquina</span><input className="m-input" required value={form.name} onChange={(event) => change('name', event.target.value)} placeholder="Ej. Sucursal Centro" disabled={busy} /></label>
       <label className="m-field"><span>Ubicación visible para el cliente</span><input className="m-input" value={form.location} onChange={(event) => change('location', event.target.value)} placeholder="Ej. Plaza Norte, local 15" disabled={busy} /></label>
       <label className="m-field m-span-all"><span>Dirección</span><input className="m-input" value={form.address} onChange={(event) => change('address', event.target.value)} placeholder="Calle, número y colonia" disabled={busy} /></label>
+      <label className="m-field"><span>Número de serie del equipo</span><input className="m-input" maxLength={60} value={form.serialNumber} onChange={(event) => change('serialNumber', event.target.value)} placeholder="Ej. B776/25RGAT1216" disabled={busy || !isAdmin} readOnly={!isAdmin} /><small>Aparece en las bitácoras para COFEPRIS.{isAdmin ? '' : ' Solo el administrador lo cambia.'}</small></label>
       <label className="m-field"><span>Precio del garrafón de 20 L (MXN)</span><input className="m-input" type="number" min="0.01" step="0.01" required value={form.pricePerGarrafon} onChange={(event) => change('pricePerGarrafon', event.target.value)} disabled={busy} /><small>Se usa para cobrar el agua y calcular los paquetes de clientes.</small></label>
       {[['price10L', 10, 2], ['price5L', 5, 4]].map(([key, liters, divisor]) => {
         const suggested = Number(form.pricePerGarrafon) > 0 ? Math.round(Number(form.pricePerGarrafon) / divisor) : null;

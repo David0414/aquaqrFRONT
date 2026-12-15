@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from '../../components/AppIcon';
-import { apiFetch } from '../../lib/api';
+import { apiBlob, apiFetch } from '../../lib/api';
 import SanitizationForm from '../../components/maintenance/SanitizationForm';
+import LogbookDownload from '../../components/maintenance/LogbookDownload';
 import { lateText } from '../../lib/maintenanceMedia';
 import '../../components/maintenance/maintenance.css';
 
@@ -32,6 +33,7 @@ export default function MaintenanceTask() {
         <Icon name="ChevronRight" size={20} />
       </button>
       {selected === task.machineId && <SanitizationForm compact onSubmit={async (payload) => { await submit(task.machineId)(payload); load(); }} />}
+      <LogbookDownload compact machine={{ id: task.machineId, name: task.name }} fetchBlob={apiBlob} />
     </section>)}
   </div>;
 }

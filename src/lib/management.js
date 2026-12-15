@@ -56,3 +56,15 @@ export async function managementRequest(path, getToken, options = {}) {
   }
   return data;
 }
+
+// Descarga binaria (PDF) del panel con la misma sesión que managementRequest.
+export async function managementBlob(path, getToken) {
+  const token = await getManagementToken(getToken);
+  if (!token && !getAdminSession()) throw Object.assign(new Error('Tu sesión ha terminado. Inicia sesión nuevamente.'), { status: 401 });
+  const res = await managementFetch(`${API}${path}`, { headers: managementHeaders(token), cache: 'no-store' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(data.error || 'No se pudo generar el PDF'), { status: res.status });
+  }
+  return res.blob();
+}

@@ -1,5 +1,5 @@
 /* Mantenimiento: funciona dentro del panel (variables --m-*) y en la app de cliente (valores por defecto). */
-.mt-form, .mt-panel, .mt-alerts, .mt-task-page, .mt-quality {
+.mt-form, .mt-panel, .mt-alerts, .mt-task-page, .mt-quality, .mt-logbook, .mt-logbook-open {
   --mt-ink: var(--m-ink, #182b40); --mt-muted: var(--m-muted, #526377); --mt-line: var(--m-line, #dbe3eb);
   --mt-paper: var(--m-paper, #fff); --mt-soft: var(--m-soft, #edf3f6); --mt-accent: var(--m-accent, #116a5d);
   --mt-green-bg: var(--m-green-bg, #e2f3eb); --mt-green-ink: var(--m-green-ink, #166144);
@@ -23,7 +23,7 @@
 .mt-checks, .mt-group { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .mt-checks legend, .mt-group legend { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
 .mt-check { display: flex; align-items: center; gap: 12px; border: 1px solid var(--mt-line); border-radius: 10px; padding: 13px 14px; font-size: 14px; cursor: pointer; }
-.mt-check input { width: 20px; height: 20px; accent-color: var(--mt-accent); }
+.mt-check input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--mt-accent); }
 .mt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .mt-field { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
 .mt-field small { font-weight: 400; color: var(--mt-muted); }
@@ -78,3 +78,26 @@
 .mt-log-photo { margin: 0; display: grid; gap: 4px; width: 120px; }
 .mt-log-photo img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; }
 .mt-log-photo figcaption { font-size: 11px; color: var(--mt-muted); line-height: 1.3; }
+
+/* Bitácora en PDF (COFEPRIS) */
+.mt-logbook-open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 16px; border-radius: 11px; background: var(--mt-accent); color: #fff; font-weight: 700; font-size: 14px; width: fit-content; }
+.mt-logbook-open.is-compact { width: 100%; background: var(--mt-paper); color: var(--mt-accent); border: 1.5px solid var(--mt-accent); }
+.mt-logbook { display: grid; gap: 14px; border: 1px solid var(--mt-line); border-radius: 14px; padding: 16px; background: var(--mt-paper); }
+.mt-logbook-head { display: flex; align-items: center; justify-content: space-between; }
+.mt-logbook-head strong { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+.mt-logbook-head button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--mt-muted); }
+.mt-logbook fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.mt-logbook legend { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.mt-logbook-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 1px solid var(--mt-line); border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--mt-muted); }
+.mt-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.mt-chip.is-on { background: var(--mt-green-bg); border-color: var(--mt-accent); color: var(--mt-green-ink); }
+.mt-chip:focus-within { outline: 2px solid var(--mt-accent); outline-offset: 2px; }
+.mt-logbook-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.mt-logbook-dates label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
+.mt-logbook-dates input { min-height: 42px; border: 1px solid var(--mt-line); border-radius: 9px; padding: 8px 11px; font-size: 14px; background: var(--mt-paper); color: var(--mt-ink); }
+.mt-logbook-actions { display: grid; gap: 10px; }
+.mt-logbook-actions .mt-ok { display: flex; align-items: center; gap: 6px; word-break: break-all; }
+.mt-logbook-actions .mt-submit, .mt-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.mt-secondary { min-height: 46px; border-radius: 11px; border: 1px solid var(--mt-line); background: var(--mt-paper); color: var(--mt-ink); font-weight: 600; font-size: 14px; }
+.mt-event-types { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
