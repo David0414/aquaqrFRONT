@@ -131,3 +131,22 @@
 @media (max-width: 580px) {
   .st-meter-rule, .st-meter-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Cortesías */
+.ct-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: end; }
+.ct-form .ct-wide { grid-column: 1 / -1; }
+.ct-search { display: flex; gap: 8px; }
+.ct-search .m-input { flex: 1; min-width: 0; }
+.ct-results { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ct-custom { width: 110px; }
+.ct-confirm { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ct-confirm li { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }
+.ct-confirm li span { color: var(--m-muted); }
+.ct-confirm li b { text-align: right; }
+.ct-history-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ct-history-head .m-input { width: auto; }
+.ct-table-wrap { overflow-x: auto; }
+.ct-table td small { display: block; opacity: .7; }
+@media (max-width: 720px) { .ct-form { grid-template-columns: 1fr; } }
+.ct-table td, .ct-table th { text-align: left !important; }
+.ct-form .st-meter-toggle { flex-wrap: wrap; align-items: center; }

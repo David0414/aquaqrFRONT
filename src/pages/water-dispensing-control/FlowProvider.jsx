@@ -13,6 +13,7 @@ import {
   normalizeHexPair,
   sanitizePulsesPerLiter,
 } from './telemetry';
+import { clearActiveCourtesy, getActiveCourtesy } from '../../lib/courtesy';
 
 const API = import.meta.env.VITE_API_URL;
 const CLERK_JWT_TEMPLATE = 'aquaqr-api';
@@ -807,11 +808,14 @@ export default function FlowProvider({ children }) {
     startDispenseInFlightRef.current = true;
     try {
     const token = await getToken({ template: CLERK_JWT_TEMPLATE });
+    // Despacho de cortesía autorizado desde el panel: litros fijos y sin cobro.
+    const courtesy = getActiveCourtesy(machine.id);
     const res = await fetch(`${API}/api/dispense`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
-        liters: selectedLiters,
+        liters: courtesy ? courtesy.liters : selectedLiters,
+        ...(courtesy ? { courtesyId: courtesy.id } : {}),
         machineId: machine.id,
         hardwareId: machine.hardwareId,
         location: machine.location,
@@ -835,7 +839,9 @@ export default function FlowProvider({ children }) {
       err.requiredAmount = requiredAmount;
       throw err;
     }
+    if (courtesy && (res.status === 404 || res.status === 409)) clearActiveCourtesy();
     if (!res.ok) throw new Error(data?.error || 'No se pudo iniciar el dispensado');
+    if (courtesy) clearActiveCourtesy();
 
     const amountCents = data.payableCents ?? data.amountCents ?? Math.round(selectedLiters * pricePerLiter * 100);
     const newBalanceCents = data.newBalanceCents ?? data.balanceCents ?? balanceCents;

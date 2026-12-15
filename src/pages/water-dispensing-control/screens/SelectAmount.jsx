@@ -11,6 +11,7 @@ import WaterQualityBadge from '../components/WaterQualityBadge';
 import { showErrorToast, showInfoToast, showSuccessToast } from '../../../components/ui/NotificationToast';
 import { useDispenseFlow } from '../FlowProvider';
 import { useWaterFlowNavigation } from '../WaterFlowLayout';
+import { clearActiveCourtesy, getActiveCourtesy } from '../../../lib/courtesy';
 
 const TELEMETRY_FRESH_MS = 20000;
 
@@ -41,6 +42,12 @@ export default function SelectAmount() {
   const [machineBusyError, setMachineBusyError] = useState(null);
   const rinseChoiceOpen = new URLSearchParams(location.search).get('rinse') === '1';
   const [rinseChoiceSending, setRinseChoiceSending] = useState('');
+  // Despacho de cortesía: litros fijos, sin cobro.
+  const [courtesy, setCourtesy] = useState(() => getActiveCourtesy(machine.id));
+  useEffect(() => {
+    if (courtesy && selectedLiters !== courtesy.liters) setSelectedLiters(courtesy.liters);
+  }, [courtesy, selectedLiters, setSelectedLiters]);
+  const dropCourtesy = () => { clearActiveCourtesy(); setCourtesy(null); };
 
   useEffect(() => {
     fetchConfig();
@@ -184,7 +191,7 @@ export default function SelectAmount() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {!telemetryFresh ? (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/45 px-4 backdrop-blur-[2px]">
           <div className="w-full max-w-lg rounded-[2rem] border border-amber-200 bg-white p-6 shadow-[0_30px_80px_rgba(15,23,42,0.28)]">
@@ -192,7 +199,7 @@ export default function SelectAmount() {
               <Icon name={checkingConnection ? 'Loader2' : 'AlertTriangle'} size={28} className={checkingConnection ? 'animate-spin' : ''} />
             </div>
             <div className="mt-5 text-center">
-              <h2 className="text-2xl font-black text-slate-900">{checkingConnection ? 'Conectando con la máquina…' : 'Maquina sin conexion'}</h2>
+              <h2 className="text-2xl font-black text-slate-900">{checkingConnection ? 'Conectando con la máquina…' : 'Máquina sin conexión'}</h2>
             </div>
             <div className="mt-6">
               <Button
@@ -212,14 +219,28 @@ export default function SelectAmount() {
         machineId={machine.id}
         location={machine.location}
         connectionStatus={connectionStatus}
-        pricePerGarrafon={(pricePerLiterCents * 20) / 100}
+        pricePerGarrafon={(Number(pricesByLiters?.[20] ?? pricesByLiters?.['20']) > 0 ? Number(pricesByLiters?.[20] ?? pricesByLiters?.['20']) : pricePerLiterCents * 20) / 100}
         garrafonLiters={20}
       />
 
       <WaterQualityBadge machineId={machine.id} />
 
+      {courtesy ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+          <div className="flex items-start gap-3">
+            <Icon name="Gift" size={22} className="mt-0.5 shrink-0" />
+            <div className="flex-1">
+              <p className="font-black">Despacho de cortesía · {courtesy.liters} L sin cobro</p>
+              <p className="mt-1 text-sm">{courtesy.customerName ? `Para ${courtesy.customerName}. ` : ''}Motivo: {courtesy.reason}</p>
+              <p className="mt-1 text-xs">No se cobra a tu saldo. Queda registrado en Cortesías.</p>
+            </div>
+            <button type="button" className="text-xs font-semibold underline" onClick={dropCourtesy}>Quitar</button>
+          </div>
+        </div>
+      ) : null}
+
       <BottleSizeSelector
-        allowedLiters={allowedLiters}
+        allowedLiters={courtesy ? [courtesy.liters] : allowedLiters}
         selectedLiters={selectedLiters}
         onChange={setSelectedLiters}
         garrafonLiters={20}
@@ -227,11 +248,11 @@ export default function SelectAmount() {
         pricesByLiters={pricesByLiters}
       />
 
-      <PricingCalculator
+      {!courtesy && <PricingCalculator
         selectedLiters={selectedLiters}
         pricePerLiter={pricePerLiter}
         currentBalance={(balanceCents ?? 0) / 100}
-      />
+      />}
 
       <TelemetryStatusCard telemetry={displayTelemetry} title="Estado" compact />
 
@@ -240,7 +261,7 @@ export default function SelectAmount() {
         onBackHome={() => nav('/home-dashboard', { replace: true })}
       />
 
-      <div className="flex gap-3">
+      <div className="sticky bottom-14 z-20 -mx-4 flex gap-3 border-t border-border bg-background px-4 py-3 md:bottom-16">
         <Button
           variant={hasStartedFlow ? 'destructive' : 'secondary'}
           className="flex-1"

@@ -210,6 +210,7 @@ function MonthlySummary({ isAdmin, request, partners, onClose, initialMonth }) {
           <div><span>Diferencia por escala</span><strong>{money(totals.diffCents)}</strong></div>
           {totals.reimbursementCents > 0 && <div><span>Reembolso de agua y luz</span><strong>{money(totals.reimbursementCents)}</strong></div>}
           {totals.rentCents > 0 && <div><span>Renta del mes</span><strong>-{money(totals.rentCents)}</strong></div>}
+          {(data.courtesies?.partner?.dispenses > 0 || data.courtesies?.partner?.credits > 0) && <div><span>Cortesías del socio{data.courtesies.partner.pendingRate ? ' (costo por litro pendiente)' : ''}</span><strong>-{money(totals.courtesyCents)}</strong></div>}
           <div><span>Transferido</span><strong>{money(totals.paidCents)}</strong></div>
           <div className={totals.pendingCents ? 'st-diff' : ''}><span>Pendiente por transferir</span><strong>{money(totals.pendingCents)}</strong></div>
         </div>
@@ -220,6 +221,18 @@ function MonthlySummary({ isAdmin, request, partners, onClose, initialMonth }) {
           <p className="st-sheet-note">Fotos de los medidores disponibles en la app de Agua/24.</p></>
           : data.reimbursements?.length > 0 && <><h2>Reembolso de agua y luz</h2><table className="st-sheet-table"><thead><tr><th>Concepto</th><th>Cantidad</th><th>Monto</th></tr></thead>
           <tbody>{data.reimbursements.map((item) => <tr key={item.concept}><td>{item.concept}</td><td>{item.quantity != null ? `${item.quantity} ${item.unit || ''}` : '—'}</td><td>{money(item.amountCents)}</td></tr>)}</tbody></table></>}
+        {data.courtesies?.items?.length > 0 && <><h2>Cortesías del mes</h2>
+          <table className="st-sheet-table"><thead><tr><th>Fecha</th><th>Cortesía</th><th>Motivo</th><th>Quién paga</th><th>Descuento</th></tr></thead>
+            <tbody>{data.courtesies.items.map((item) => {
+              const partnerPays = item.costBearer === 'PARTNER';
+              const amount = item.type === 'CREDIT' ? item.amountCents : item.costPerLiterCents != null ? Math.round(item.litersDispensed * item.costPerLiterCents) : null;
+              return <tr key={item.id}><td>{new Date(item.createdAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}<small>{item.machineId}</small></td>
+                <td>{item.type === 'CREDIT' ? `Abono de saldo ${money(item.amountCents)}` : `Despacho ${num(item.litersDispensed, 2)} L`}{item.customerName ? <small>{item.customerName}</small> : null}</td>
+                <td>{item.reason}<small>Autorizó {item.grantedByName || (item.grantedByRole === 'ADMIN' ? 'Administrador' : 'Socio')}</small></td>
+                <td>{partnerPays ? 'Socio' : 'Agua/24'}</td>
+                <td>{!partnerPays ? '—' : amount == null ? 'Costo por litro pendiente' : `-${money(amount)}`}</td></tr>;
+            })}</tbody></table>
+          <p className="st-sheet-note">Las cortesías no cuentan como venta. Las que da el socio se descuentan a su costo (litros × costo por litro + abonos de saldo); las del administrador las absorbe Agua/24.</p></>}
         <h2>Detalle de cortes</h2>
         <table className="st-sheet-table st-sheet-days"><thead><tr><th>Corte</th><th>Garrafones</th><th>Venta</th><th>A pagar</th><th>Estado</th></tr></thead>
           <tbody>{data.settlements.map((row) => <tr key={row.id}><td>{settlementTitle(row)}{data.machines.length > 1 ? <small>{row.machineId}</small> : null}</td><td>{row.kind === 'DAILY' ? garrafones(row.countedLiters ?? row.liters) : row.detail?.garrafones ?? '—'}</td><td>{row.kind === 'DAILY' ? money(row.salesCents) : '—'}</td><td>{money(row.payableCents)}</td><td>{row.status === 'PAID' ? `Pagado${row.reference ? ` · ${row.reference}` : ''}` : `Pendiente · límite ${dayLabel(row.dueDay)}`}</td></tr>)}</tbody></table>
@@ -241,6 +254,7 @@ function RulesEditor({ request }) {
     active: item.rule ? item.rule.active : false, excludePromotionFunded: item.rule ? item.rule.excludePromotionFunded !== false : true,
     tiers: (item.rule?.tiers || DEFAULT_TIERS).map((tier) => ({ upTo: tier.upTo ?? '', pct: tier.pct })),
     kwhRate: pesosFromCents(item.rule?.kwhRateCents), waterRate: pesosFromCents(item.rule?.waterRateCents),
+    courtesyCost: pesosFromCents(item.rule?.courtesyCostPerLiterCents),
   };
   const set = (id, patch) => setDrafts((current) => ({ ...current, [id]: { ...draftFor(items.find((item) => item.machine.id === id)), ...current[id], ...patch } }));
   const setTier = (id, index, key, value) => { const draft = draftFor(items.find((item) => item.machine.id === id)); const tiers = draft.tiers.map((tier, i) => (i === index ? { ...tier, [key]: value } : tier)); set(id, { tiers }); };
@@ -249,7 +263,8 @@ function RulesEditor({ request }) {
     try {
       const tiers = draft.tiers.map((tier) => ({ ...(tier.upTo === '' || tier.upTo == null ? {} : { upTo: Number(tier.upTo) }), pct: Number(tier.pct) }));
       await request(`/api/settlements/rules/${encodeURIComponent(item.machine.id)}`, { method: 'PUT', body: JSON.stringify({ type: 'TIERED_MONTHLY', percent: Number(draft.percent), ivaPercent: Number(draft.ivaPercent), tiers, payDays: 2, monthlyDiffDays: 5, excludePromotionFunded: draft.excludePromotionFunded, startDay: draft.startDay || undefined, active: draft.active,
-        kwhRateCents: centsFromPesos(draft.kwhRate), waterRateCents: centsFromPesos(draft.waterRate) }) });
+        kwhRateCents: centsFromPesos(draft.kwhRate), waterRateCents: centsFromPesos(draft.waterRate),
+        courtesyCostPerLiterCents: centsFromPesos(draft.courtesyCost) }) });
       setMessage(`Regla guardada para ${item.machine.name || item.machine.id}.`); load();
     } catch (failure) { setMessage(failure.message); } finally { setBusy(''); }
   };
@@ -274,6 +289,11 @@ function RulesEditor({ request }) {
         <label className="m-field"><span>Tarifa agua ($/m³)</span><input className="m-input" type="number" min="0" step="0.01" value={draft.waterRate} onChange={(event) => set(item.machine.id, { waterRate: event.target.value })} placeholder="Falta configurar" /></label>
       </div>
       <small className="st-muted">Puedes dejarlas vacías: mientras falte una tarifa no se genera corte de reembolso de ese medidor. La lectura inicial con foto se registra en el resumen mensual.</small>
+      <p className="st-rule-label">Cortesías del socio</p>
+      <div className="st-meter-rule">
+        <label className="m-field"><span>Costo por litro ($/L)</span><input className="m-input" type="number" min="0" step="0.01" value={draft.courtesyCost} onChange={(event) => set(item.machine.id, { courtesyCost: event.target.value })} placeholder="Pendiente" /></label>
+      </div>
+      <small className="st-muted">Agua + luz + insumos por litro. Se le descuenta al socio por cada litro que regale en un despacho de cortesía. Vacío: los litros se muestran pero no se descuentan.</small>
       <label className="st-check"><input type="checkbox" checked={draft.excludePromotionFunded} onChange={(event) => set(item.machine.id, { excludePromotionFunded: event.target.checked })} />No contar garrafones regalados ni lo pagado con saldo de promoción</label>
       <div><button type="button" className="m-button" disabled={busy === item.machine.id} onClick={() => save(item)}>Guardar regla</button></div>
     </div>; })}

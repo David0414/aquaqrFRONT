@@ -22,9 +22,9 @@ const BottleSizeSelector = ({
     };
 
     const labelFor = (liters) => {
-      if (isSame(liters, quarter)) return `${liters}L de agua purificada`;
-      if (isSame(liters, half)) return `Medio garrafon de agua purificada`;
-      if (isSame(liters, garrafonLiters)) return `Garrafon completo`;
+      if (isSame(liters, quarter)) return `Cuarto`;
+      if (isSame(liters, half)) return `Medio garrafón`;
+      if (isSame(liters, garrafonLiters)) return `Garrafón completo`;
       return `${liters} litros`;
     };
 
@@ -37,12 +37,9 @@ const BottleSizeSelector = ({
   }, [allowedLiters, garrafonLiters, pricePerLiter, pricesByLiters]);
 
   return (
-    <div className={`bg-card border border-border rounded-xl p-6 ${className}`}>
-      <h3 className="text-xl font-semibold text-text-primary mb-6">
-        Tamano de garrafon
-      </h3>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className={`bg-card border border-border rounded-xl p-3 ${className}`}>
+      <h3 className="mb-2 text-base font-semibold text-text-primary">Tamaño de garrafón</h3>
+      <div className={`grid gap-2 ${sizes.length >= 3 ? 'grid-cols-3' : sizes.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {sizes.map((size) => {
           const active = Number(selectedLiters) === Number(size.liters);
           return (
@@ -50,31 +47,15 @@ const BottleSizeSelector = ({
               key={size.liters}
               onClick={() => onChange?.(size.liters)}
               type="button"
-              className={`
-                group p-4 rounded-lg border-2 transition-all duration-200
-                text-left hover:scale-[1.01] active:scale-95
-                ${active
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border bg-surface text-text-primary hover:border-primary/30'}
-              `}
+              aria-pressed={active}
+              className={`flex flex-col items-center rounded-lg border-2 px-1 py-2 text-center transition-all duration-200 active:scale-95 ${active
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border bg-surface text-text-primary hover:border-primary/30'}`}
             >
-              <div className="flex items-center space-x-3">
-                <div
-                  className={`
-                    w-10 h-10 rounded-lg flex items-center justify-center
-                    ${active ? 'bg-primary/20 text-primary' : 'bg-muted text-text-secondary'}
-                  `}
-                >
-                  <Icon name="Droplets" size={20} />
-                </div>
-                <div>
-                  <div className="font-semibold">{size.label}</div>
-                  <div className="text-sm text-text-secondary">{size.subtitle}</div>
-                  <div className={`mt-1 text-sm font-semibold ${active ? 'text-primary' : 'text-text-primary'}`}>
-                    Precio: {size.priceLabel}
-                  </div>
-                </div>
-              </div>
+              <Icon name="Droplets" size={18} className={active ? 'text-primary' : 'text-text-secondary'} />
+              <span className="mt-1 text-lg font-black leading-none">{size.liters} L</span>
+              <span className="mt-1 text-[11px] leading-tight text-text-secondary">{size.label}</span>
+              <span className={`mt-1 text-sm font-semibold tabular-nums ${active ? 'text-primary' : 'text-text-primary'}`}>{size.priceLabel}</span>
             </button>
           );
         })}
