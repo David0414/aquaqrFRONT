@@ -11,6 +11,7 @@ import WaterQualityBadge from '../components/WaterQualityBadge';
 import { showErrorToast, showInfoToast, showSuccessToast } from '../../../components/ui/NotificationToast';
 import { useDispenseFlow } from '../FlowProvider';
 import { useWaterFlowNavigation } from '../WaterFlowLayout';
+import { clearActiveCourtesy, getActiveCourtesy } from '../../../lib/courtesy';
 
 const TELEMETRY_FRESH_MS = 20000;
 
@@ -41,6 +42,12 @@ export default function SelectAmount() {
   const [machineBusyError, setMachineBusyError] = useState(null);
   const rinseChoiceOpen = new URLSearchParams(location.search).get('rinse') === '1';
   const [rinseChoiceSending, setRinseChoiceSending] = useState('');
+  // Despacho de cortesía: litros fijos, sin cobro.
+  const [courtesy, setCourtesy] = useState(() => getActiveCourtesy(machine.id));
+  useEffect(() => {
+    if (courtesy && selectedLiters !== courtesy.liters) setSelectedLiters(courtesy.liters);
+  }, [courtesy, selectedLiters, setSelectedLiters]);
+  const dropCourtesy = () => { clearActiveCourtesy(); setCourtesy(null); };
 
   useEffect(() => {
     fetchConfig();
@@ -218,8 +225,22 @@ export default function SelectAmount() {
 
       <WaterQualityBadge machineId={machine.id} />
 
+      {courtesy ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+          <div className="flex items-start gap-3">
+            <Icon name="Gift" size={22} className="mt-0.5 shrink-0" />
+            <div className="flex-1">
+              <p className="font-black">Despacho de cortesía · {courtesy.liters} L sin cobro</p>
+              <p className="mt-1 text-sm">{courtesy.customerName ? `Para ${courtesy.customerName}. ` : ''}Motivo: {courtesy.reason}</p>
+              <p className="mt-1 text-xs">No se cobra a tu saldo. Queda registrado en Cortesías.</p>
+            </div>
+            <button type="button" className="text-xs font-semibold underline" onClick={dropCourtesy}>Quitar</button>
+          </div>
+        </div>
+      ) : null}
+
       <BottleSizeSelector
-        allowedLiters={allowedLiters}
+        allowedLiters={courtesy ? [courtesy.liters] : allowedLiters}
         selectedLiters={selectedLiters}
         onChange={setSelectedLiters}
         garrafonLiters={20}
@@ -227,11 +248,11 @@ export default function SelectAmount() {
         pricesByLiters={pricesByLiters}
       />
 
-      <PricingCalculator
+      {!courtesy && <PricingCalculator
         selectedLiters={selectedLiters}
         pricePerLiter={pricePerLiter}
         currentBalance={(balanceCents ?? 0) / 100}
-      />
+      />}
 
       <TelemetryStatusCard telemetry={displayTelemetry} title="Estado" compact />
 
