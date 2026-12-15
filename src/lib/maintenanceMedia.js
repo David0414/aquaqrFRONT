@@ -44,6 +44,7 @@ export const SANITIZATION_ITEMS = [
   { key: 'boquilla', label: 'Boquilla' },
   { key: 'ventana', label: 'Ventana y puerta' },
   { key: 'cubiculo', label: 'Cubículo de acero' },
+  { key: 'exterior', label: 'Exterior de la máquina' },
 ];
 
 export const LEVEL_LABELS = {

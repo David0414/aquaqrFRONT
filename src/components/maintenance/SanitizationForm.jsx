@@ -4,7 +4,7 @@ import { imageFileToDataUrl, SANITIZATION_ITEMS } from '../../lib/maintenanceMed
 
 // Registro de sanitización semanal: 3 casillas + 1 o 2 fotos. Se usa en el panel y en la app del encargado.
 export default function SanitizationForm({ onSubmit, compact = false }) {
-  const [checklist, setChecklist] = useState({ boquilla: false, ventana: false, cubiculo: false });
+  const [checklist, setChecklist] = useState({ boquilla: false, ventana: false, cubiculo: false, exterior: false });
   const [photos, setPhotos] = useState([]);
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [done, setDone] = useState(false);
@@ -20,7 +20,7 @@ export default function SanitizationForm({ onSubmit, compact = false }) {
   const submit = async (event) => {
     event.preventDefault();
     if (busy) return;
-    if (!SANITIZATION_ITEMS.every((item) => checklist[item.key])) { setError('Marca las tres zonas sanitizadas'); return; }
+    if (!SANITIZATION_ITEMS.every((item) => checklist[item.key])) { setError('Marca todas las zonas sanitizadas'); return; }
     if (!photos.length) { setError('Agrega al menos una foto donde se vea el producto que usas'); return; }
     setBusy(true); setError('');
     try { await onSubmit({ checklist, photos, notes }); setDone(true); }
