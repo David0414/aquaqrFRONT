@@ -67,3 +67,26 @@ export function updateNotificationPreferences(preferences) {
     body: JSON.stringify(preferences),
   });
 }
+
+/* ====================== DESCARGAS ====================== */
+
+// Descarga binaria (PDF) con el token de Clerk del usuario.
+export async function apiBlob(path) {
+  const headers = {};
+  try {
+    if (typeof window !== "undefined" && window.Clerk?.session) {
+      const token = await window.Clerk.session.getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+  } catch (err) {
+    console.warn("No se pudo obtener token de Clerk", err);
+  }
+  const res = await fetch(`${API_BASE_URL}${path}`, { headers, credentials: "include", cache: "no-store" });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const e = new Error(data?.error || "No se pudo generar el PDF");
+    e.status = res.status;
+    throw e;
+  }
+  return res.blob();
+}
