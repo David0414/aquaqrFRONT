@@ -1,5 +1,6 @@
 // src/pages/water-dispensing-control/WaterFlowLayout.jsx
 import React from 'react';
+import { cancelMessage } from '../../lib/dispenseCancel';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@clerk/clerk-react';
 import Icon from '../../components/AppIcon';
@@ -152,12 +153,7 @@ export default function WaterFlowLayout() {
       setExitPrompt((current) => ({ ...current, cancelling: true }));
       const data = await cancelActiveSession();
 
-      const refunded = Number(data?.refundedCents || 0) / 100;
-      showInfoToast(
-        refunded > 0
-          ? `Llenado cancelado. Reembolso aplicado: $${refunded.toFixed(2)}.`
-          : 'Llenado cancelado. La maquina regreso a espera.'
-      );
+      showInfoToast(cancelMessage(data));
       navigate('/home-dashboard', {
         replace: true,
         state: { machineReleased: true, reason: 'user_cancelled' },

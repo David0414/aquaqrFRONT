@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cancelMessage } from "../../lib/dispenseCancel";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@clerk/clerk-react";
 import ProgressHeader from "./components/ProgressHeader";
@@ -561,11 +562,7 @@ function FillingProgressView({ tx }) {
       setIsCancelModalOpen(false);
 
       const refunded = Number(data?.refundedCents || 0) / 100;
-      showWarningToast(
-        refunded > 0
-          ? `Cancelado. Reembolso ${money(refunded)}.`
-          : "Cancelado."
-      );
+      showWarningToast(cancelMessage(data));
 
       navigate("/home-dashboard", {
         replace: true,
