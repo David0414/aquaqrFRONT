@@ -2,6 +2,23 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { ClerkProvider } from "@clerk/clerk-react";
 import { esES } from "@clerk/localizations";
+
+// Textos de recuperar contraseña más claros: una acción para poner contraseña nueva y otra solo para entrar con código.
+const localization = {
+  ...esES,
+  signIn: {
+    ...esES.signIn,
+    forgotPasswordAlternativeMethods: {
+      ...esES.signIn?.forgotPasswordAlternativeMethods,
+      blockButton__resetPassword: "👉 Toca aquí para poner una contraseña nueva",
+      title: "¿Olvidaste tu contraseña?",
+    },
+    alternativeMethods: {
+      ...esES.signIn?.alternativeMethods,
+      blockButton__emailCode: "Solo entrar con un código a {{identifier}} (no cambia tu contraseña)",
+    },
+  },
+};
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 import StartupStatus from "./components/StartupStatus";
@@ -18,7 +35,7 @@ root.render(
     {publishableKey ? (
     <ClerkProvider
       publishableKey={publishableKey}
-      localization={esES}
+      localization={localization}
       signInUrl="/user-login"
       signUpUrl="/user-registration"
       signInForceRedirectUrl="/account-redirect"

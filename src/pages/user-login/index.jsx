@@ -7,6 +7,7 @@ import Agua24Brand from '../../components/Agua24Brand';
 import StartupStatus from '../../components/StartupStatus';
 import { useAccountAccess } from '../../components/ui/AccountAccess';
 import AdminLogin from './AdminLogin';
+import './resetPassword.css';
 
 const loginHighlights = [
   {
@@ -190,8 +191,6 @@ export default function UserLogin() {
                         '!text-black !font-bold !text-sm rounded-lg border-2 border-emerald-500 bg-emerald-50 px-2 py-1 !no-underline hover:bg-emerald-100',
                       footerActionLink__useAnotherMethod:
                         '!flex w-full items-center justify-center !text-black !font-bold !text-sm rounded-2xl border-2 border-emerald-500 bg-emerald-50 px-4 py-3 mt-2 !no-underline hover:bg-emerald-100',
-                      alternativeMethodsBlockButton:
-                        '!text-black !font-bold rounded-2xl border-2 border-emerald-500 bg-emerald-50 hover:bg-emerald-100',
                       formResendCodeLink: '!text-black !font-bold underline',
                     },
                   }}
