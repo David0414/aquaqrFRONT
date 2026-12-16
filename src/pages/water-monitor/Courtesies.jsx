@@ -85,10 +85,21 @@ function DispenseForm({ machines, isAdmin, request, onDone }) {
 }
 
 // Abono de saldo al cliente: va a su saldo de promoción.
-function CreditForm({ machines, isAdmin, presets, maxCents, request, onDone }) {
+// Montos = precios de la máquina para 5, 10, 20 L y 2 garrafones; el tope es 2 garrafones.
+const PRESET_LABELS = ['5 L', '10 L', '20 L', '2 garrafones'];
+function creditOptions(machine, fallback) {
+  if (!machine) return fallback;
+  const garrafon = Number(machine.pricePerGarrafonCents) > 0 ? Math.round(Number(machine.pricePerGarrafonCents)) : fallback.maxCents / 2;
+  const size = (value, liters) => (Number(value) > 0 ? Math.round(Number(value)) : Math.round(garrafon * liters / 20));
+  return { presets: [size(machine.price5LCents, 5), size(machine.price10LCents, 10), garrafon, garrafon * 2], maxCents: garrafon * 2 };
+}
+
+function CreditForm({ machines, isAdmin, presets: generalPresets, maxCents: generalMax, request, onDone }) {
   const [query, setQuery] = useState(''), [found, setFound] = useState(null), [customer, setCustomer] = useState(null);
-  const [amount, setAmount] = useState(presets[2] ?? 3500), [custom, setCustom] = useState('');
   const [machineId, setMachineId] = useState(isAdmin ? '' : machines[0]?.id || ''), [reason, setReason] = useState('');
+  const { presets, maxCents } = creditOptions(machines.find((item) => item.id === machineId), { presets: generalPresets, maxCents: generalMax });
+  const [presetIndex, setPresetIndex] = useState(2), [custom, setCustom] = useState('');
+  const amount = presets[presetIndex] ?? presets[2];
   const [confirming, setConfirming] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const amountCents = custom !== '' ? Math.round(Number(custom) * 100) : amount;
   const search = async () => {
@@ -123,9 +134,9 @@ function CreditForm({ machines, isAdmin, presets, maxCents, request, onDone }) {
         {found?.length > 0 && <div className="ct-results">{found.map((item) => <button key={item.id} type="button" className={`m-button ${customer?.id === item.id ? 'm-primary' : ''}`} onClick={() => setCustomer(item)}>
           <Icon name={customer?.id === item.id ? 'CheckCircle2' : 'User'} size={14} />{item.name || 'Sin nombre'} · {item.email || item.phone}</button>)}</div>}
       </div>
-      <div className="m-field ct-wide"><span>Monto</span><div className="st-meter-toggle" role="radiogroup" aria-label="Monto">{presets.map((value) => <button key={value} type="button" role="radio" aria-checked={custom === '' && amount === value} className={custom === '' && amount === value ? 'is-current' : ''} onClick={() => { setAmount(value); setCustom(''); }}>{money(value)}</button>)}
-        <input className="m-input ct-custom" type="number" min="1" max={maxCents / 100} step="1" value={custom} onChange={(event) => setCustom(event.target.value)} placeholder="Otro $" aria-label="Otro monto" /></div></div>
       <label className="m-field"><span>Máquina{isAdmin ? ' (opcional)' : ''}</span><select className="m-input" value={machineId} onChange={(event) => setMachineId(event.target.value)}>{isAdmin && <option value="">Sin máquina</option>}{machines.map((item) => <option key={item.id} value={item.id}>{item.name ? `${item.name} · ${item.id}` : item.id}</option>)}</select></label>
+      <div className="m-field ct-wide"><span>Monto · tope 2 garrafones ({money(maxCents)})</span><div className="st-meter-toggle" role="radiogroup" aria-label="Monto">{presets.map((value, index) => <button key={PRESET_LABELS[index]} type="button" role="radio" aria-checked={custom === '' && presetIndex === index} className={custom === '' && presetIndex === index ? 'is-current' : ''} onClick={() => { setPresetIndex(index); setCustom(''); }}>{PRESET_LABELS[index]} · {money(value)}</button>)}
+        <input className="m-input ct-custom" type="number" min="1" max={maxCents / 100} step="0.01" value={custom} onChange={(event) => setCustom(event.target.value)} placeholder="Otro $" aria-label="Otro monto" /></div></div>
       <label className="m-field"><span>Motivo (obligatorio)</span><input className="m-input" value={reason} maxLength={300} onChange={(event) => setReason(event.target.value)} placeholder="Ej. Se cobró y no salió agua" /></label>
       {error && !confirming && <p role="alert" className="m-notice m-error ct-wide">{error}</p>}
       {message && <p className="m-notice ct-wide">{message}</p>}
@@ -153,7 +164,7 @@ export default function Courtesies({ isAdmin, request, machines = [] }) {
       <p>Cuando un cliente está molesto, resuélvelo en el momento: despáchale su agua sin cobro o abónale saldo. Todo queda registrado con su motivo.</p></div></section>
     {!usable.length ? <div className="m-empty"><Icon name="Boxes" size={36} /><h2>Sin máquinas</h2><p>Necesitas al menos una máquina para dar cortesías.</p></div> : <>
       <DispenseForm machines={usable} isAdmin={isAdmin} request={request} onDone={() => setVersion((v) => v + 1)} />
-      <CreditForm machines={usable} isAdmin={isAdmin} presets={data?.presetsCents || [1000, 2000, 3500, 5000, 10000]} maxCents={data?.maxCreditCents || 20000} request={request} onDone={() => setVersion((v) => v + 1)} />
+      <CreditForm machines={usable} isAdmin={isAdmin} presets={data?.presetsCents || [875, 1750, 3500, 7000]} maxCents={data?.maxCreditCents || 7000} request={request} onDone={() => setVersion((v) => v + 1)} />
     </>}
     <section className="m-surface"><div className="ct-history-head"><div className="m-section-title"><span className="m-feature-icon"><Icon name="History" size={20} /></span><div><h2>Historial</h2>
       <p>{isAdmin ? 'Todas las cortesías.' : 'Las de tus máquinas.'} Las que da el socio se descuentan en su corte del mes; las del administrador las absorbe Agua/24.</p></div></div>
