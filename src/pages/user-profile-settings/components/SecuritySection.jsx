@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useAuth, useUser } from '@clerk/clerk-react';
+import { useAuth, useClerk, useUser } from '@clerk/clerk-react';
 import { useNavigate } from 'react-router-dom';
 
 import Icon from '../../../components/AppIcon';
@@ -11,6 +11,7 @@ const SecuritySection = ({ user: uiUser }) => {
   const navigate = useNavigate();
   const { user, isLoaded } = useUser();
   const { getToken } = useAuth();
+  const { signOut } = useClerk();
 
   const passwordEnabled = user?.passwordEnabled ?? false;
 
@@ -239,6 +240,25 @@ const SecuritySection = ({ user: uiUser }) => {
                   className={inputBaseClasses}
                   inputClassName={inputBaseClasses}
                 />
+              )}
+
+              {passwordEnabled && (
+                <div className="rounded-xl border-2 border-emerald-500 bg-emerald-50 p-3 text-sm text-black" role="note">
+                  <p className="font-bold">¿No recuerdas tu contraseña actual?</p>
+                  <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+                    <li>Cierra sesión con el botón de abajo.</li>
+                    <li>Escribe tu correo y toca <strong>"¿Olvidaste tu contraseña?"</strong>.</li>
+                    <li>Elige <strong>"Restablecer tu contraseña"</strong> (no la opción de entrar con código).</li>
+                    <li>Escribe el código que te llega a tu correo y pon tu contraseña nueva.</li>
+                  </ol>
+                  <button
+                    type="button"
+                    onClick={async () => { await signOut(); navigate('/user-login', { replace: true }); }}
+                    className="mt-2 w-full rounded-xl bg-black px-3 py-2 font-bold text-white"
+                  >
+                    Cerrar sesión y restablecer contraseña
+                  </button>
+                </div>
               )}
 
               <div className="space-y-2">
