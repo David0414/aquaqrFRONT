@@ -15,7 +15,7 @@ const localization = {
     },
     alternativeMethods: {
       ...esES.signIn?.alternativeMethods,
-      blockButton__emailCode: "Solo entrar con un código a {{identifier}} (no cambia tu contraseña)",
+      blockButton__emailCode: "👉 Toca aquí para entrar solo con un código a {{identifier}} (no cambia tu contraseña)",
     },
   },
 };
