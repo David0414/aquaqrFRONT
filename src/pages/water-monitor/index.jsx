@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import MachineMaintenance, { MaintenanceAlerts } from './MachineMaintenance';
 import PartnerSettlements from './PartnerSettlements';
 import Courtesies from './Courtesies';
+import UsersRoles from './UsersRoles';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useClerk } from '@clerk/clerk-react';
 import Agua24Brand from '../../components/Agua24Brand';
@@ -28,7 +29,7 @@ const sections = [
   { key: 'qr', label: 'Código QR', icon: 'QrCode' },
   { key: 'maintenance', label: 'Mantenimiento', icon: 'SprayCan' },
 ];
-const adminPages = [{ key: 'machines', label: 'Máquinas', icon: 'Boxes' }, { key: 'partners', label: 'Socios', icon: 'Users' }, { key: 'settlements', label: 'Cortes', icon: 'ReceiptText' },
+const adminPages = [{ key: 'machines', label: 'Máquinas', icon: 'Boxes' }, { key: 'partners', label: 'Socios', icon: 'Users' }, { key: 'users', label: 'Usuarios y permisos', icon: 'UserCog' }, { key: 'settlements', label: 'Cortes', icon: 'ReceiptText' },
   { key: 'courtesies', label: 'Cortesías', icon: 'Gift' }, { key: 'rates', label: 'Tarifas Premium', icon: 'Crown' }, { key: 'promotions', label: 'Promociones', icon: 'Gift' }];
 
 const AGUA24_WHATSAPP = import.meta.env.VITE_AGUA24_WHATSAPP || '524423397585';
@@ -49,7 +50,7 @@ export default function WaterMonitor() {
   const access = useManagementAccess(), isAdmin = access?.role === 'ADMIN';
   const { setTelemetryEnabled } = useDispenseFlow();
   const params = new URLSearchParams(location.search);
-  const page = isAdmin && ['partners', 'rates', 'promotions', 'settlements', 'courtesies'].includes(params.get('view')) ? params.get('view')
+  const page = isAdmin && ['partners', 'users', 'rates', 'promotions', 'settlements', 'courtesies'].includes(params.get('view')) ? params.get('view')
     : !isAdmin && ['settlements', 'courtesies'].includes(params.get('view')) ? params.get('view') : 'machines';
   const selectedId = page === 'machines' ? params.get('machineId') : null;
   const section = params.get('premiumPayment') ? 'premium' : ['controls', 'premium', 'settings', 'qr', 'maintenance', ...(isAdmin ? ['assignment'] : [])].includes(params.get('section')) ? params.get('section') : 'controls';
@@ -132,6 +133,7 @@ export default function WaterMonitor() {
         </div>)}
         {isAdmin && page === 'partners' && <div className="m-page-enter" key="partners"><PartnersManager partners={partners} loading={partnersLoading} request={request} onChanged={refreshAll} onOpenMachine={(id) => go('machines', id, 'assignment')} /></div>}
         {page === 'settlements' && <div className="m-page-enter" key="settlements"><PartnerSettlements isAdmin={isAdmin} request={request} partners={partners} initialMonth={/^\d{4}-\d{2}$/.test(params.get('month') || '') ? params.get('month') : undefined} /></div>}
+        {isAdmin && page === 'users' && <div className="m-page-enter" key="users"><UsersRoles request={request} onChanged={loadPartners} /></div>}
         {page === 'courtesies' && <div className="m-page-enter" key="courtesies"><Courtesies isAdmin={isAdmin} request={request} machines={summary.machines} /></div>}
         {isAdmin && page === 'rates' && <div className="m-page-enter" key="rates"><PremiumRates request={request} /></div>}
         {isAdmin && page === 'promotions' && <div className="m-page-enter" key="promotions"><PromotionSettings promotions={summary.promotions} request={request} onChanged={ops.refresh} /></div>}
