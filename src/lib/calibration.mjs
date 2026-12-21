@@ -22,7 +22,6 @@ export function calibrationFromFillTest(currentPulsesPerLiter, requestedMl, meas
   if (!Number.isFinite(current) || current <= 0) throw new Error('No hay un ajuste actual para esta máquina');
   if (!Number.isFinite(requested) || requested <= 0) throw new Error('Elige cuánto agua pediste');
   if (!Number.isFinite(measured) || measured <= 0) throw new Error('Los mililitros medidos deben ser mayores que cero');
-  if (measured < requested * 0.5 || measured > requested * 1.5) throw new Error('La medición se aleja demasiado de lo pedido; revisa los mililitros');
   const result = Math.round(current * requested / measured);
   if (!Number.isSafeInteger(result) || result < 1 || result > 65535) throw new Error('El ajuste calculado está fuera de rango');
   return result;
