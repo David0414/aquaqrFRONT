@@ -240,6 +240,8 @@
 .m-partner-heading p { font-size: 11px; color: var(--m-muted); margin-top: 5px; overflow-wrap: anywhere; }
 .m-partner-machines { margin: 24px 0; }
 .m-partner-machines > p { color: var(--m-muted); font-size: 11px; margin-bottom: 11px; }
+.m-partner-type { margin: 0 0 16px; }
+.m-partner-type small { display: block; margin-top: 6px; color: var(--m-muted); font-size: 11px; line-height: 1.4; }
 .m-owner-machine { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--m-line); border-radius: 9px; background: var(--m-soft); width: 100%; margin-bottom: 7px; text-align: left; color: var(--m-ink); font-size: 13px; }
 .m-owner-machine > span { flex: 1; }
 .m-owner-machine small { display: block; font-size: 10px; color: var(--m-muted); margin-top: 4px; }
