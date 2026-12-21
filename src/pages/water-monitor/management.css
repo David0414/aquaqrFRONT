@@ -437,3 +437,8 @@
 .m-fill-tech > div { display: grid; gap: 10px; }
 .m-urgent-note { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 18px; padding: 14px 16px; border: 2px solid #d63a3a; border-radius: 12px; background: #fdecec; color: #8e1d1d; font-size: 14px; line-height: 1.45; }
 .m-urgent-note strong { display: block; font-size: 15px; margin-bottom: 2px; }
+
+.m-calibration-current { display: grid; gap: 8px; margin: 12px 0; padding: 12px 14px; border: 2px solid rgba(16, 185, 129, .55); border-radius: 14px; background: rgba(16, 185, 129, .08); }
+.m-calibration-current div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.m-calibration-current span { opacity: .8; }
+.m-calibration-current strong { font-variant-numeric: tabular-nums; }
