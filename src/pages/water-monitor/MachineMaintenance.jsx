@@ -223,7 +223,9 @@ export default function MachineMaintenance({ machine, isAdmin, request }) {
   if (!data) return <div className="m-empty" role="status">Cargando mantenimiento…</div>;
   const { status } = data;
   const level = LEVEL_LABELS[status.sanitization.level] || LEVEL_LABELS.OK;
-  const tabs = [{ key: 'sanitization', label: 'Sanitización semanal' }, ...(isAdmin ? [{ key: 'technical', label: 'Revisión técnica' }, { key: 'event', label: 'Mantenimiento suelto' }, { key: 'lab', label: 'Laboratorio' }] : [])];
+  // Socio dueño (compró EVA) registra todo el mantenimiento de sus máquinas, igual que el administrador.
+  const canRecordFull = isAdmin || Boolean(data?.canRecordFull);
+  const tabs = [{ key: 'sanitization', label: 'Sanitización semanal' }, ...(canRecordFull ? [{ key: 'technical', label: 'Revisión técnica' }, { key: 'event', label: 'Mantenimiento suelto' }, { key: 'lab', label: 'Laboratorio' }] : [])];
 
   return <div className="mt-panel">
     {error && <p className="m-notice m-error" role="alert">{error}</p>}
@@ -248,9 +250,9 @@ export default function MachineMaintenance({ machine, isAdmin, request }) {
     <section className="m-surface mt-section">
       <nav className="mt-tabs" aria-label="Registrar mantenimiento">{tabs.map((item) => <button key={item.key} type="button" className={tab === item.key ? 'is-current' : ''} aria-current={tab === item.key ? 'page' : undefined} onClick={() => setTab(item.key)}>{item.label}</button>)}</nav>
       {tab === 'sanitization' && <SanitizationForm key="san" onSubmit={(payload) => post('/sanitization', payload)} />}
-      {tab === 'technical' && isAdmin && <TechnicalForm key="tech" onSubmit={(payload) => post('/technical', payload)} />}
-      {tab === 'event' && isAdmin && <EventForm key="event" onSubmit={(payload) => post('/events', payload)} />}
-      {tab === 'lab' && isAdmin && <LabForm key="lab" onSubmit={(payload) => post('/lab', payload)} />}
+      {tab === 'technical' && canRecordFull && <TechnicalForm key="tech" onSubmit={(payload) => post('/technical', payload)} />}
+      {tab === 'event' && canRecordFull && <EventForm key="event" onSubmit={(payload) => post('/events', payload)} />}
+      {tab === 'lab' && canRecordFull && <LabForm key="lab" onSubmit={(payload) => post('/lab', payload)} />}
     </section>
 
     <section className="m-surface mt-section"><div className="m-section-title"><span className="m-feature-icon"><Icon name="History" size={20} /></span><div><h2>Bitácora</h2><p>Últimos registros de esta máquina.</p></div></div>

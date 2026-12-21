@@ -17,7 +17,7 @@ function RoleRow({ user, onAsk }) {
     <div className="ur-who"><strong>{who(user)}</strong><span>{user.email}</span>
       {user.machines?.length > 0 && <small>Máquinas: {user.machines.join(', ')}</small>}
       {user.fromClerk && <small>Registrado, aún sin actividad en la app</small>}</div>
-    <span className={`m-badge ${ROLE_BADGE[user.role] || ''}`}>{ROLE_LABELS[user.role] || 'Cliente'}</span>
+    <span className={`m-badge ${ROLE_BADGE[user.role] || ''}`}>{ROLE_LABELS[user.role] || 'Cliente'}{user.role === 'PARTNER' ? ` · ${user.partnerType === 'OWNER' ? 'Dueño' : 'Anfitrión'}` : ''}</span>
     <div className="ur-change">
       <select className="m-input" value={role} onChange={(event) => setRole(event.target.value)} aria-label={`Nuevo rol para ${who(user)}`}>
         {ROLES.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}</select>
