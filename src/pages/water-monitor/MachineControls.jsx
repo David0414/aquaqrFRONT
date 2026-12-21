@@ -36,6 +36,12 @@ function FillCalibration({ machine, calibration, configError, busy, disabled, is
       <details className="m-calibration-help"><summary aria-label="Cómo hacer la prueba de llenado" title="Cómo hacer la prueba de llenado">?</summary><div><strong>Prueba de llenado</strong><p>1. Pide en la máquina un garrafón de 20 L (o 10 L / 5 L).</p><p>2. Mide con una jarra graduada cuántos mililitros salieron en realidad.</p><p>3. Escríbelo aquí: la app corrige el ajuste para que salga la cantidad exacta.</p></div></details>
     </div>
     {configError ? <p className="m-notice m-error" role="alert">{configError}</p> : !calibration ? <p role="status" className="m-notice">Cargando el ajuste de esta máquina…</p> : null}
+    {calibration && <div className="m-calibration-current" role="status">
+      <div><span>Ajuste actual</span><strong>{calibration.pulsesPerLiter.toLocaleString('es-MX')} pulsos/L</strong></div>
+      <div><span>Último cambio</span><strong>{calibration.previousPulsesPerLiter && calibration.updatedAt
+        ? <>de {Number(calibration.previousPulsesPerLiter).toLocaleString('es-MX')} a {calibration.pulsesPerLiter.toLocaleString('es-MX')} pulsos/L · {new Date(calibration.updatedAt).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}</>
+        : 'Sin cambios registrados'}</strong></div>
+    </div>}
     <form className="m-fill-test" onSubmit={check}>
       <div className="m-field"><span>¿Cuánto pediste?</span><div className="m-fill-options" role="radiogroup" aria-label="Cantidad pedida">
         {FILL_OPTIONS.map((option) => <button key={option.liters} type="button" role="radio" aria-checked={liters === option.liters} className={`m-chip${liters === option.liters ? ' is-on' : ''}`} disabled={disabled} onClick={() => { setLiters(option.liters); reset(); }}>{option.label}</button>)}
@@ -47,6 +53,7 @@ function FillCalibration({ machine, calibration, configError, busy, disabled, is
     {review && <div className="m-fill-review" role="status">
       <p>Pediste <strong>{ml(review.requestedMl)} ml</strong> y salieron <strong>{ml(review.measured)} ml</strong> ({diff > 0 ? '+' : ''}{ml(diff)} ml).</p>
       <p className="m-fill-result"><Icon name="CircleCheck" size={18} /><span>Con el ajuste nuevo saldrán <strong>{ml(review.requestedMl)} ml exactos</strong>.</span></p>
+      <p>El ajuste pasa de <strong>{Number(current).toLocaleString('es-MX')}</strong> a <strong>{Number(review.next).toLocaleString('es-MX')} pulsos/L</strong>.</p>
       <div className="m-command-pair"><button type="button" className="m-button m-primary" disabled={Boolean(busy)} onClick={confirm}><Icon name="Save" size={17} />{busy === 'calibration' ? 'Guardando…' : 'Confirmar y guardar'}</button>
         <button type="button" className="m-button" disabled={Boolean(busy)} onClick={reset}>Cancelar</button></div>
     </div>}

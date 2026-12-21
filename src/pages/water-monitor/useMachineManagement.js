@@ -38,7 +38,8 @@ export default function useMachineManagement(machineId) {
     request(`/api/dispense/config?${query}`, { signal: controller.signal }).then((data) => {
       if (controller.signal.aborted || selectedId.current !== id) return;
       if (!data.pulsesPerLiter) throw new Error('No se pudo cargar el ajuste de esta máquina.');
-      setCalibration({ machineId: id, pulsesPerLiter: Number(data.pulsesPerLiter) });
+      setCalibration({ machineId: id, pulsesPerLiter: Number(data.pulsesPerLiter),
+        previousPulsesPerLiter: data.calibrationPreviousPulsesPerLiter ?? null, updatedAt: data.calibrationUpdatedAt ?? null });
       setCCalValue(String(data.pulsesPerLiter));
     }).catch((failure) => { if (!controller.signal.aborted) setConfigError(failure.message); });
     return () => controller.abort();
@@ -95,7 +96,8 @@ export default function useMachineManagement(machineId) {
       }) });
       if (selectedId.current === target.id) {
         const saved = Number(data.pulsesPerLiter) || pulsesPerLiter;
-        setCalibration({ ...calibration, pulsesPerLiter: saved });
+        setCalibration({ ...calibration, pulsesPerLiter: saved,
+          previousPulsesPerLiter: data.previousPulsesPerLiter ?? calibration?.pulsesPerLiter ?? null, updatedAt: data.updatedAt || new Date().toISOString() });
         setCCalValue(String(saved));
       }
       showSuccessToast(`Ajuste de llenado guardado para ${target.name || target.id}.`);
