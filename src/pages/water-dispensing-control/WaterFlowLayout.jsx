@@ -2,7 +2,7 @@
 import React from 'react';
 import { cancelMessage } from '../../lib/dispenseCancel';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
 import BottomTabNavigation from '../../components/ui/BottomTabNavigation';

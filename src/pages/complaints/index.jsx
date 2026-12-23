@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import Icon from '../../components/AppIcon';
 import BottomTabNavigation from '../../components/ui/BottomTabNavigation';
 import { COMPLAINT_REASONS, COMPLAINT_STATUS, cleanPhone, compressPhoto, formatComplaintDate, reasonLabel } from '../../lib/complaints.mjs';

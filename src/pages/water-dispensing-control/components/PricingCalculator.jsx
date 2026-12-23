@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import { useDispenseFlow } from '../FlowProvider';
 
 export default function PricingCalculator() {

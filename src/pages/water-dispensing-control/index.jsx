@@ -1,7 +1,7 @@
 // src/pages/water-dispensing-control/index.jsx
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';

@@ -27,8 +27,8 @@
     "warning": "🚨 CRITICAL: DO NOT REMOVE OR MODIFY ABOVE DEPENDENCIES - Required for app functionality"
   },
   "dependencies": {
-    "@clerk/clerk-react": "^5.56.1",
-    "@clerk/localizations": "^3.25.6",
+    "@clerk/localizations": "^4.30.0",
+    "@clerk/react": "^6.22.4",
     "@dhiwise/component-tagger": "^1.0.10",
     "@radix-ui/react-slot": "^1.2.3",
     "@reduxjs/toolkit": "^2.6.1",

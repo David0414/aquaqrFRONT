@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { managementRequest } from '../../lib/management';
 import Icon from '../AppIcon';

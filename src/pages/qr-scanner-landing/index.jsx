@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import Icon from '../../components/AppIcon';
 import Button from '../../components/ui/Button';
 import QRCodeScanner from '../../components/qr/QRCodeScanner';

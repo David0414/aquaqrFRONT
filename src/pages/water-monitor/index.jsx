@@ -5,7 +5,7 @@ import Courtesies from './Courtesies';
 import Complaints from './Complaints';
 import UsersRoles from './UsersRoles';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth, useClerk } from '@clerk/clerk-react';
+import { useAuth, useClerk } from '@clerk/react';
 import Agua24Brand from '../../components/Agua24Brand';
 import Icon from '../../components/AppIcon';
 import NotificationToast, { showSuccessToast } from '../../components/ui/NotificationToast';

@@ -1,6 +1,6 @@
 // src/components/PendingDispenseWatcher.jsx
 import React from 'react';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAccountAccess } from './ui/AccountAccess';
 import { canResumeDispense, resumedDispenseState } from '../lib/dispenseSession.mjs';

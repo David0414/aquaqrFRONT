@@ -1,7 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { SignIn, useUser } from '@clerk/clerk-react';
+import { SignIn, useUser } from '@clerk/react';
 import Icon from '../../components/AppIcon';
 import Agua24Brand from '../../components/Agua24Brand';
 import StartupStatus from '../../components/StartupStatus';

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useAuth, useClerk, useUser } from '@clerk/clerk-react';
+import { useAuth, useClerk, useUser } from '@clerk/react';
 import { useNavigate } from 'react-router-dom';
 
 import Icon from '../../../components/AppIcon';

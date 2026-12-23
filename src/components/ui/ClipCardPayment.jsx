@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useUser } from '@clerk/clerk-react';
+import { useUser } from '@clerk/react';
 import Button from './Button';
 import Icon from '../AppIcon';
 import { loadClipSdk } from '../../lib/clipSdk.mjs';
