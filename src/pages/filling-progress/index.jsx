@@ -672,7 +672,7 @@ function FillingProgressView({ tx }) {
         </div>
       </main>
 
-      <HelpModal isOpen={isHelpModalOpen} onClose={() => setIsHelpModalOpen(false)} />
+      <HelpModal isOpen={isHelpModalOpen} onClose={() => setIsHelpModalOpen(false)} machineId={tx?.machineId} />
       <CancelConfirmationModal
         isOpen={isCancelModalOpen}
         onClose={() => {

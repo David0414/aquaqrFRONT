@@ -1,8 +1,10 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import Icon from '../../../components/AppIcon';
 import Button from '../../../components/ui/Button';
 
-const HelpModal = ({ isOpen, onClose }) => {
+const HelpModal = ({ isOpen, onClose, machineId }) => {
+  const navigate = useNavigate();
   const helpOptions = [
     {
       icon: 'MessageCircle',
@@ -29,6 +31,7 @@ const HelpModal = ({ isOpen, onClose }) => {
       title: 'Reportar Problema',
       description: 'Problema con la máquina o dispensado',
       action: 'Reportar',
+      route: '/complaints',
     },
   ];
 
@@ -89,7 +92,10 @@ const HelpModal = ({ isOpen, onClose }) => {
                 <button
                   key={index}
                   onClick={() => {
-                    if (option.phone) {
+                    if (option.route) {
+                      onClose?.();
+                      navigate(machineId ? `${option.route}?machineId=${encodeURIComponent(machineId)}` : option.route);
+                    } else if (option.phone) {
                       window.open(`tel:${option.phone}`);
                     } else if (option.email) {
                       window.open(`mailto:${option.email}`);

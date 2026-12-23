@@ -1,0 +1,21 @@
+/* Quejas en el panel */
+.qj-filters { flex-wrap: wrap; margin-bottom: 14px; }
+.qj-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.qj-list button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: 1px solid var(--m-line); border-radius: 12px; background: var(--m-paper); color: var(--m-ink); }
+.qj-list button:hover { border-color: var(--m-accent); }
+.qj-list b { display: block; font-size: 14px; }
+.qj-list small { display: block; color: var(--m-muted); font-size: 12px; margin-top: 2px; }
+.qj-snippet { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qj-right { display: flex; align-items: center; gap: 8px; color: var(--m-muted); flex-shrink: 0; }
+.qj-detail { display: grid; gap: 14px; }
+.qj-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.qj-head h2 { margin: 2px 0; }
+.qj-quote { margin: 0; padding: 10px 12px; border-left: 3px solid var(--m-accent); background: var(--m-soft); border-radius: 8px; white-space: pre-wrap; }
+.qj-photo { max-width: 260px; max-height: 260px; border-radius: 12px; border: 1px solid var(--m-line); object-fit: cover; }
+.qj-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.qj-thread { display: grid; gap: 8px; margin: 4px 0 12px; }
+.qj-msg { max-width: 80%; padding: 8px 12px; border-radius: 12px; background: var(--m-soft); }
+.qj-msg.is-team { margin-left: auto; background: var(--m-accent); color: #fff; }
+.qj-msg small { display: block; font-size: 11px; opacity: .75; }
+.qj-msg p { margin: 2px 0 0; white-space: pre-wrap; }
+.m-sidebar-nav small.m-count-alert { background: #e5484d; color: #fff; font-weight: 700; }

@@ -19,6 +19,7 @@ import DispenseSessionBoundary from "components/DispenseSessionBoundary";
 import HomeDashboard from "./pages/home-dashboard";
 import TransactionComplete from "./pages/transaction-complete";
 import TransactionHistory from "./pages/transaction-history";
+import Complaints from "./pages/complaints";
 import BalanceRecharge from "./pages/balance-recharge";
 import QRScannerLanding from "./pages/qr-scanner-landing";
 import UserProfileSettings from "./pages/user-profile-settings";
@@ -146,6 +147,15 @@ const Routes = () => {
             element={
               <Protected>
                 <MaintenanceTask />
+              </Protected>
+            }
+          />
+
+          <Route
+            path="/complaints"
+            element={
+              <Protected>
+                <Complaints />
               </Protected>
             }
           />

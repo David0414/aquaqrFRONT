@@ -318,6 +318,14 @@ const HomeDashboard = () => {
               </button>
             )}
             <button
+              onClick={() => navigate('/complaints')}
+              className="h-10 px-3 bg-muted rounded-xl flex items-center gap-1.5 text-xs font-semibold text-text-primary hover:bg-muted/80 transition-colors duration-200"
+              aria-label="Quejas"
+            >
+              <Icon name="MessageSquareWarning" size={16} />
+              Quejas
+            </button>
+            <button
               onClick={() => navigate('/user-profile-settings')}
               className="w-10 h-10 bg-muted rounded-xl flex items-center justify-center hover:bg-muted/80 transition-colors duration-200"
               aria-label="Perfil de usuario"

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import MachineMaintenance, { MaintenanceAlerts } from './MachineMaintenance';
 import PartnerSettlements from './PartnerSettlements';
 import Courtesies from './Courtesies';
+import Complaints from './Complaints';
 import UsersRoles from './UsersRoles';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useClerk } from '@clerk/clerk-react';
@@ -30,7 +31,7 @@ const sections = [
   { key: 'maintenance', label: 'Mantenimiento', icon: 'SprayCan' },
 ];
 const adminPages = [{ key: 'machines', label: 'Máquinas', icon: 'Boxes' }, { key: 'partners', label: 'Socios', icon: 'Users' }, { key: 'users', label: 'Usuarios y permisos', icon: 'UserCog' }, { key: 'settlements', label: 'Cortes', icon: 'ReceiptText' },
-  { key: 'courtesies', label: 'Cortesías', icon: 'Gift' }, { key: 'rates', label: 'Tarifas Premium', icon: 'Crown' }, { key: 'promotions', label: 'Promociones', icon: 'Gift' }];
+  { key: 'complaints', label: 'Quejas', icon: 'MessageSquareWarning' }, { key: 'courtesies', label: 'Cortesías', icon: 'Gift' }, { key: 'rates', label: 'Tarifas Premium', icon: 'Crown' }, { key: 'promotions', label: 'Promociones', icon: 'Gift' }];
 
 const AGUA24_WHATSAPP = import.meta.env.VITE_AGUA24_WHATSAPP || '524423397585';
 const AGUA24_CONTACT = `https://wa.me/${AGUA24_WHATSAPP}?text=${encodeURIComponent('Hola, me interesa poner otra máquina Agua/24 con EVA.')}`;
@@ -50,11 +51,16 @@ export default function WaterMonitor() {
   const access = useManagementAccess(), isAdmin = access?.role === 'ADMIN';
   const { setTelemetryEnabled } = useDispenseFlow();
   const params = new URLSearchParams(location.search);
-  const page = isAdmin && ['partners', 'users', 'rates', 'promotions', 'settlements', 'courtesies'].includes(params.get('view')) ? params.get('view')
-    : !isAdmin && ['settlements', 'courtesies'].includes(params.get('view')) ? params.get('view') : 'machines';
+  const page = isAdmin && ['partners', 'users', 'rates', 'promotions', 'settlements', 'courtesies', 'complaints'].includes(params.get('view')) ? params.get('view')
+    : !isAdmin && ['settlements', 'courtesies', 'complaints'].includes(params.get('view')) ? params.get('view') : 'machines';
   const selectedId = page === 'machines' ? params.get('machineId') : null;
   const section = params.get('premiumPayment') ? 'premium' : ['controls', 'premium', 'settings', 'qr', 'maintenance', ...(isAdmin ? ['assignment'] : [])].includes(params.get('section')) ? params.get('section') : 'controls';
   const ops = useMachineManagement(selectedId), { machine, summary, request } = ops;
+  const [openComplaints, setOpenComplaints] = useState(0);
+  const loadComplaintCount = useCallback(async () => {
+    try { const data = await request('/api/complaints/manage/count'); setOpenComplaints(Number(data.open) || 0); } catch { /* sin conteo si aún no existe */ }
+  }, [request]);
+  useEffect(() => { loadComplaintCount(); const timer = setInterval(loadComplaintCount, 60000); return () => clearInterval(timer); }, [loadComplaintCount]);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem(THEME_KEY) === 'true');
   const [partners, setPartners] = useState([]), [partnersLoading, setPartnersLoading] = useState(isAdmin), [partnersError, setPartnersError] = useState('');
   const [search, setSearch] = useState(''), [filter, setFilter] = useState('all'), [listPage, setListPage] = useState(1);
@@ -98,11 +104,11 @@ export default function WaterMonitor() {
   const lastTelemetryTime = ops.telemetry?.lastSeenAt && Number.isFinite(new Date(ops.telemetry.lastSeenAt).getTime())
     ? new Date(ops.telemetry.lastSeenAt).toLocaleTimeString('es-MX') : null;
   const visibleSections = isAdmin ? [...sections, { key: 'assignment', label: 'Socio responsable', icon: 'UserRoundCheck' }] : sections;
-  const navigation = isAdmin ? adminPages : [{ key: 'machines', label: 'Mis máquinas', icon: 'Boxes' }, { key: 'settlements', label: 'Mis cortes', icon: 'ReceiptText' }, { key: 'courtesies', label: 'Cortesías', icon: 'Gift' }];
+  const navigation = isAdmin ? adminPages : [{ key: 'machines', label: 'Mis máquinas', icon: 'Boxes' }, { key: 'settlements', label: 'Mis cortes', icon: 'ReceiptText' }, { key: 'complaints', label: 'Quejas', icon: 'MessageSquareWarning' }, { key: 'courtesies', label: 'Cortesías', icon: 'Gift' }];
 
   return <div className={`management-panel management-workspace ${darkMode ? 'management-dark' : 'management-light'}`}>
     <aside className="m-sidebar"><div className="m-brand"><Agua24Brand className="m-brand-logo" showTagline={false} /></div><div className="m-workspace-label"><span className="m-workspace-dot" />{isAdmin ? 'Administración' : 'Espacio de socio'}</div>
-      <nav className="m-sidebar-nav" aria-label={isAdmin ? 'Panel de administrador' : 'Panel de socio'}>{navigation.map((item) => <button key={item.key} className={page === item.key ? 'is-current' : ''} aria-current={page === item.key ? 'page' : undefined} onClick={() => go(item.key)} disabled={blocked}><Icon name={item.icon} size={20} /><span>{item.label}</span>{item.key === 'machines' && <small>{fleet.length}</small>}</button>)}</nav>
+      <nav className="m-sidebar-nav" aria-label={isAdmin ? 'Panel de administrador' : 'Panel de socio'}>{navigation.map((item) => <button key={item.key} className={page === item.key ? 'is-current' : ''} aria-current={page === item.key ? 'page' : undefined} onClick={() => go(item.key)} disabled={blocked}><Icon name={item.icon} size={20} /><span>{item.label}</span>{item.key === 'machines' && <small>{fleet.length}</small>}{item.key === 'complaints' && openComplaints > 0 && <small className="m-count-alert" aria-label={`${openComplaints} quejas abiertas`}>{openComplaints}</small>}</button>)}</nav>
       <div className="m-sidebar-note"><Icon name={isAdmin ? 'ShieldCheck' : 'Sparkles'} size={24} /><h2>{isAdmin ? 'Todo, por máquina.' : 'Tu operación, clara.'}</h2><p>{isAdmin ? 'Abre una máquina para editarla, controlar sus componentes o asignar su socio.' : 'Tus controles siempre están incluidos. Premium agrega estadísticas a cada máquina.'}</p></div>
       <button type="button" className="m-button m-buy-water" onClick={() => navigate('/home-dashboard')}><Icon name="Droplets" size={17} />Comprar agua</button>
       <div className="m-sidebar-account"><span className="m-avatar">{(access?.name || (isAdmin ? 'AD' : 'SO')).slice(0, 2).toUpperCase()}</span><div><strong>{access?.name || (isAdmin ? 'Administrador' : 'Socio')}</strong><span>{isAdmin ? 'Acceso administrativo' : 'Solo tus máquinas'}</span></div></div>
@@ -134,6 +140,7 @@ export default function WaterMonitor() {
         {isAdmin && page === 'partners' && <div className="m-page-enter" key="partners"><PartnersManager partners={partners} loading={partnersLoading} request={request} onChanged={refreshAll} onOpenMachine={(id) => go('machines', id, 'assignment')} /></div>}
         {page === 'settlements' && <div className="m-page-enter" key="settlements"><PartnerSettlements isAdmin={isAdmin} request={request} partners={partners} initialMonth={/^\d{4}-\d{2}$/.test(params.get('month') || '') ? params.get('month') : undefined} /></div>}
         {isAdmin && page === 'users' && <div className="m-page-enter" key="users"><UsersRoles request={request} onChanged={loadPartners} /></div>}
+        {page === 'complaints' && <div className="m-page-enter" key="complaints"><Complaints isAdmin={isAdmin} request={request} machines={summary.machines || []} onCountChange={loadComplaintCount} /></div>}
         {page === 'courtesies' && <div className="m-page-enter" key="courtesies"><Courtesies isAdmin={isAdmin} request={request} machines={summary.machines} /></div>}
         {isAdmin && page === 'rates' && <div className="m-page-enter" key="rates"><PremiumRates request={request} /></div>}
         {isAdmin && page === 'promotions' && <div className="m-page-enter" key="promotions"><PromotionSettings promotions={summary.promotions} request={request} onChanged={ops.refresh} /></div>}
