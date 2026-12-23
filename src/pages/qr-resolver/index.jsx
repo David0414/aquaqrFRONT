@@ -1,7 +1,7 @@
 // src/pages/qr-resolver/index.jsx
 import React from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import Button from '../../components/ui/Button';
 import Icon from '../../components/AppIcon';
 import MachineBusyAlert from '../water-dispensing-control/components/MachineBusyAlert';

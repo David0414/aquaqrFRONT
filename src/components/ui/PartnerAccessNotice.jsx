@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useUser } from '@clerk/clerk-react';
+import { useUser } from '@clerk/react';
 import { useNavigate } from 'react-router-dom';
 import Agua24Brand from '../Agua24Brand';
 import Button from './Button';

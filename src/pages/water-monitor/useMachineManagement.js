@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import { managementRequest } from '../../lib/management';
 import { showErrorToast, showSuccessToast } from '../../components/ui/NotificationToast';
 

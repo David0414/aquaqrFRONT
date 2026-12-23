@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cancelMessage } from "../../lib/dispenseCancel";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import ProgressHeader from "./components/ProgressHeader";
 import WaterAnimation from "./components/WaterAnimation";
 import ProgressIndicator from "./components/ProgressIndicator";

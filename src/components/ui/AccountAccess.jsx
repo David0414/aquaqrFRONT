@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { useAuth, useClerk } from '@clerk/clerk-react';
+import { useAuth, useClerk } from '@clerk/react';
 import { Navigate } from 'react-router-dom';
 import Button from './Button';
 import StartupStatus from '../StartupStatus';

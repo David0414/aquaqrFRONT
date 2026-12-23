@@ -1,7 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { SignUp, SignedIn, useUser } from '@clerk/clerk-react';
+import { SignUp, Show, useUser } from '@clerk/react';
 import Icon from '../../components/AppIcon';
 import Agua24Brand from '../../components/Agua24Brand';
 
@@ -48,9 +48,9 @@ export default function UserRegistration() {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </Helmet>
 
-      <SignedIn>
+      <Show when="signed-in">
         <Navigate to="/account-redirect" replace />
-      </SignedIn>
+      </Show>
 
       <div className="min-h-[100dvh] overflow-x-hidden bg-[radial-gradient(circle_at_top_left,#d7fbff_0,#eefbff_28%,#f8fcff_58%,#edf4ff_100%)]">
         <header className="w-full">

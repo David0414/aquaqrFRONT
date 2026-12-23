@@ -3,7 +3,7 @@ import { useAccountAccess } from '../../components/ui/AccountAccess';
 import { accountHome } from '../../lib/management';
 import { SanitizationTaskBanner } from '../maintenance-task';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useUser, useAuth } from '@clerk/clerk-react';
+import { useUser, useAuth } from '@clerk/react';
 
 import BottomTabNavigation from '../../components/ui/BottomTabNavigation';
 import NotificationToast from '../../components/ui/NotificationToast';

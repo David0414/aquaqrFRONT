@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Icon from '../../components/AppIcon';
 import SanitizationForm from '../../components/maintenance/SanitizationForm';
 import LogbookDownload from '../../components/maintenance/LogbookDownload';
-import { useAuth } from '@clerk/clerk-react';
+import { useAuth } from '@clerk/react';
 import { managementBlob } from '../../lib/management';
 import { fileToDataUrl, formatDate, imageFileToDataUrl, lateText, LEVEL_LABELS, openDataUrl } from '../../lib/maintenanceMedia';
 import '../../components/maintenance/maintenance.css';

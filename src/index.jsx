@@ -1,6 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { ClerkProvider } from "@clerk/clerk-react";
+import { ClerkProvider } from "@clerk/react";
 import { esES } from "@clerk/localizations";
 
 // Textos de recuperar contraseña más claros: una acción para poner contraseña nueva y otra solo para entrar con código.
