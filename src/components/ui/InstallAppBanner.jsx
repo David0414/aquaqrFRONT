@@ -4,10 +4,19 @@ import React, { useEffect, useState } from 'react';
 // Android/Chrome: usa el aviso nativo de instalación.
 // iPhone/Safari: muestra cómo hacerlo con el botón Compartir.
 const DISMISS_KEY = 'agua24InstallDismissedAt';
+const INSTALLED_KEY = 'agua24AppInstalled';
 const DISMISS_DAYS = 7;
 
 function isStandalone() {
   return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function markInstalled() {
+  try { window.localStorage.setItem(INSTALLED_KEY, '1'); } catch { /* sin almacenamiento */ }
+}
+
+function alreadyInstalled() {
+  try { return window.localStorage.getItem(INSTALLED_KEY) === '1'; } catch { return false; }
 }
 
 function recentlyDismissed() {
@@ -20,7 +29,10 @@ function recentlyDismissed() {
 export default function InstallAppBanner() {
   const [prompt, setPrompt] = useState(null);
   const [showIos, setShowIos] = useState(false);
-  const [hidden, setHidden] = useState(() => isStandalone() || recentlyDismissed());
+  const [hidden, setHidden] = useState(() => {
+    if (isStandalone()) { markInstalled(); return true; }
+    return alreadyInstalled() || recentlyDismissed();
+  });
 
   useEffect(() => {
     if (hidden) return undefined;
@@ -29,7 +41,7 @@ export default function InstallAppBanner() {
     const ua = window.navigator.userAgent || '';
     const isIos = /iphone|ipad|ipod/i.test(ua) && !/crios|fxios/i.test(ua);
     if (isIos) setShowIos(true);
-    const onInstalled = () => setHidden(true);
+    const onInstalled = () => { markInstalled(); setHidden(true); };
     window.addEventListener('appinstalled', onInstalled);
     return () => {
       window.removeEventListener('beforeinstallprompt', onPrompt);
@@ -45,7 +57,8 @@ export default function InstallAppBanner() {
   const install = async () => {
     if (!prompt) return;
     prompt.prompt();
-    await prompt.userChoice.catch(() => null);
+    const choice = await prompt.userChoice.catch(() => null);
+    if (choice?.outcome === 'accepted') markInstalled();
     setPrompt(null);
     setHidden(true);
   };
@@ -63,6 +76,10 @@ export default function InstallAppBanner() {
           ? 'Ten la app a un toque desde tu pantalla de inicio.'
           : <>Toca <b>Compartir</b> (el cuadro con flecha) y luego <b>“Agregar a inicio”</b>.</>}
       </div>
+      {!prompt && (
+        <button type="button" onClick={() => { markInstalled(); setHidden(true); }} style={{ background: '#1E3F7A', color: '#fff', border: 0,
+          borderRadius: 10, padding: '9px 10px', fontWeight: 600, fontSize: 12 }}>Ya lo agregué</button>
+      )}
       {prompt && (
         <button type="button" onClick={install} style={{ background: '#1E3F7A', color: '#fff', border: 0, borderRadius: 10,
           padding: '9px 12px', fontWeight: 600, fontSize: 13 }}>Agregar</button>

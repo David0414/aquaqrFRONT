@@ -151,10 +151,22 @@ const QRResolver = () => {
 
   if (state.phase === 'error') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <p className="text-text-primary font-medium">{state.msg}</p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-5 px-6">
+        {(() => {
+          const info = friendlyError(state.msg);
+          return (
+            <div className="w-full max-w-sm rounded-2xl border border-amber-300 bg-amber-50 p-6 text-center shadow-sm">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100">
+                <Icon name="AlertTriangle" size={30} className="text-amber-600" />
+              </div>
+              <h1 className="text-xl font-bold text-slate-900">{info.title}</h1>
+              <p className="mt-2 text-sm text-slate-700">{info.detail}</p>
+              <p className="mt-3 text-sm text-slate-700">¿Dudas? WhatsApp <a className="font-semibold text-[#1E3F7A] underline" href="https://wa.me/524423397585">442 339 7585</a></p>
+            </div>
+          );
+        })()}
         <div className="flex gap-2">
-          <Button asChild><Link to="/qr-scanner-landing">Abrir escaner interno</Link></Button>
+          <Button onClick={() => window.location.reload()}>Intentar de nuevo</Button>
           <Button variant="ghost" asChild><Link to="/home-dashboard">Ir al inicio</Link></Button>
         </div>
       </div>
@@ -174,5 +186,26 @@ const QRResolver = () => {
     </div>
   );
 };
+
+
+// Convierte los mensajes técnicos del servidor en un aviso claro para el cliente.
+const OFFLINE_PATTERN = /DEVICE_|RECONNECTING|not-connected|no conectado|ESP32|GSM|KNOWN_DEVICES|OFFLINE|TIMEOUT|ECONNREFUSED/i;
+function friendlyError(raw) {
+  const text = String(raw || '');
+  if (text) console.warn('[qr-resolver]', text);
+  if (OFFLINE_PATTERN.test(text)) {
+    return {
+      title: 'La máquina no está en funcionamiento',
+      detail: 'En este momento no podemos conectarnos con la máquina. No se te cobró nada. Intenta de nuevo en unos minutos.',
+    };
+  }
+  if (/QR invalido|expirado|Faltan parametros|validar el QR/i.test(text)) {
+    return { title: 'Este código QR no es válido', detail: 'Vuelve a escanear el código que está en la máquina.' };
+  }
+  if (/red/i.test(text)) {
+    return { title: 'Sin conexión a internet', detail: 'Revisa tu señal o tu WiFi e intenta de nuevo.' };
+  }
+  return { title: 'No pudimos iniciar el servicio', detail: 'Intenta de nuevo en unos minutos. No se te cobró nada.' };
+}
 
 export default QRResolver;
