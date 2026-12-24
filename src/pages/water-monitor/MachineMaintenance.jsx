@@ -30,7 +30,7 @@ const SAMPLE_TESTS = [
     { key: 'chlorineIn', point: 'Entrada', unit: 'mg/L', label: 'Cloro de entrada (mg/L)', type: 'number', photo: 'required', range: { min: 0.2, max: 1.5 }, hint: 'NOM-127: 0.2 – 1.5 mg/L · si no trae, pon 0' },
     { key: 'chlorineAddedMl', point: 'Cloro agregado al tanque', unit: 'ml', label: 'Cloro agregado al tanque (ml)', type: 'number', photo: 'optional', hint: 'Agrega según el nivel del tanque de 250 L: lleno 6 ml · ¾ 4.5 ml · mitad 3 ml · ¼ 1.5 ml', when: (v) => !isEmpty(v.chlorineIn) && Number(v.chlorineIn) === 0 },
     { key: 'chlorineSoft', point: 'Suavizador', unit: 'mg/L', label: 'Cloro después del suavizador (mg/L)', type: 'number', photo: 'required', range: { max: 0.1 }, hint: 'Debe ser 0 (ya pasó el carbón) · alerta arriba de 0.1' },
-    { key: 'freeChlorine', point: 'Salida', unit: 'mg/L', label: 'Cloro libre del producto (mg/L)', type: 'number', photo: 'required', range: { max: 0.1 }, hint: 'Debe ser 0 · NOM-201: máx. 0.1 mg/L' },
+    { key: 'freeChlorine', point: 'Salida', unit: 'mg/L', label: 'Cloro libre del producto (mg/L)', type: 'number', photo: 'required', range: { max: 0 }, hint: 'Debe ser 0 · si marca algo, revisa el carbón (NOM-201: máx. 0.1)' },
   ] },
   { icon: 'Pipette', test: 'pH', note: 'Foto del resultado', tone: 'ph', fields: [
     { key: 'phIn', point: 'Entrada', unit: 'pH', label: 'pH de entrada', type: 'number', photo: 'required', range: { min: 6.5, max: 8.5 }, hint: 'NOM-127: 6.5 – 8.5' },
