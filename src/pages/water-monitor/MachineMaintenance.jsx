@@ -20,7 +20,7 @@ const SAMPLE_TESTS = [
   { icon: 'Gauge', test: 'TDS', note: 'Medidor de pluma · foto del número', tone: 'tds', fields: [
     { key: 'tdsIn', point: 'Entrada', unit: 'ppm', label: 'TDS de entrada (ppm)', type: 'number', photo: 'required', range: { max: 1000 }, hint: 'NOM-127: máx. 1,000 ppm' },
     { key: 'tdsSoft', point: 'Suavizador', unit: 'ppm', label: 'TDS después del suavizador (ppm)', type: 'number', photo: 'required', hint: 'Control interno' },
-    { key: 'tdsOut', point: 'Salida', unit: 'ppm', label: 'TDS del producto (ppm)', type: 'number', photo: 'required', range: { max: 1000 }, hint: 'NOM-127: máx. 1,000 ppm' },
+    { key: 'tdsOut', point: 'Salida', unit: 'ppm', label: 'TDS del producto (ppm)', type: 'number', photo: 'required', range: { max: 350 }, hint: 'Control interno: máx. 350 (norma NOM-127: 1,000)' },
   ] },
   { icon: 'FlaskConical', test: 'Dureza', note: 'Kit de gotas · solo el número', tone: 'hard', fields: [
     { key: 'hardnessIn', point: 'Entrada', unit: 'mg/L', label: 'Dureza de entrada (mg/L)', type: 'number', photo: 'none', range: { max: 500 }, hint: 'NOM-127: máx. 500 mg/L' },
