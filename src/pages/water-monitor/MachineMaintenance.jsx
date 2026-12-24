@@ -39,7 +39,7 @@ const SAMPLE_TESTS = [
 const MACHINE_FIELDS = [
   { key: 'sedimentFilter', label: 'Filtro de sedimentos', type: 'select', options: ['Limpio', 'Sucio', 'Se cambió'], photo: (v) => (v.sedimentFilter === 'Se cambió' ? 'required' : 'optional') },
   { key: 'carbonFilter', label: 'Filtro mixto (carbón)', type: 'select', options: ['Bien', 'Sucio', 'Se cambió'], photo: (v) => (v.carbonFilter === 'Se cambió' ? 'required' : 'optional') },
-  { key: 'softenerSalt', label: 'Sal del suavizador', type: 'select', options: ['Bien', 'Se rellenó'], photo: (v) => (v.softenerSalt === 'Se rellenó' ? 'required' : 'optional') },
+  { key: 'softenerSalt', label: 'Sal del suavizador', type: 'select', options: ['Bien', 'Se rellenó'], photo: 'required', hint: 'Foto del tanque de salmuera' },
   { key: 'membraneReplaced', label: '¿Se cambió la membrana?', type: 'bool', photo: (v) => (v.membraneReplaced ? 'required' : 'optional') },
   { key: 'uvOn', label: '¿La lámpara UV enciende?', type: 'bool', photo: 'required' },
   { key: 'quartzCleaned', label: '¿Se limpió el tubo de cuarzo?', type: 'bool', photo: 'optional' },
@@ -49,7 +49,7 @@ const MACHINE_FIELDS = [
   { key: 'volume10Ok', label: '¿Salen 10 L reales?', type: 'bool', photo: 'optional' },
   { key: 'volume20Ok', label: '¿Salen 20 L reales?', type: 'bool', photo: 'optional', hint: 'Si alguno no, ajusta el llenado en Controles' },
   { key: 'partnerSanitizationOk', label: '¿La sanitización semanal se ve bien?', type: 'bool', photo: (v) => (v.partnerSanitizationOk === false ? 'required' : 'optional') },
-  { key: 'valveClocks', label: 'Relojes de las válvulas', type: 'photo', photo: 'optional' },
+  { key: 'valveClocks', label: 'Relojes de las válvulas', type: 'photo', photo: 'optional', hint: 'Para saber cuándo tocan retrolavado y regeneración' },
 ];
 const ALL_TECH_FIELDS = [...SAMPLE_TESTS.flatMap((group) => group.fields), ...MACHINE_FIELDS];
 const LEGACY_LABELS = { rawChlorinePresent: '¿El agua cruda trae cloro?', chlorineAfterCarbon: '¿Hay cloro después del carbón?', backwashDone: 'Retrolavado del filtro', softenerRegenerated: 'Regeneración del suavizador', deepSanitized: 'Sanitizado profundo', pumpPressurePsi: 'Presión de la bomba', fillSeconds: 'Segundos para llenar 20 L', volumeOk: '¿Salieron 20 L reales?' };
