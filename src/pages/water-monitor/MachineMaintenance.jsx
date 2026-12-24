@@ -17,43 +17,55 @@ const EVENT_TYPES = [
 // (entrada, después del suavizador y salida) medidos prueba por prueba, y luego la máquina.
 // photo: 'required' | 'optional' | 'none' | función según lo capturado. Debe coincidir con el servidor.
 const SAMPLE_TESTS = [
-  { test: 'TDS', note: 'Medidor de pluma · foto del número', tone: 'tds', fields: [
+  { icon: 'Gauge', test: 'TDS', note: 'Medidor de pluma · foto del número', tone: 'tds', fields: [
     { key: 'tdsIn', point: 'Entrada', unit: 'ppm', label: 'TDS de entrada (ppm)', type: 'number', photo: 'required' },
     { key: 'tdsSoft', point: 'Suavizador', unit: 'ppm', label: 'TDS después del suavizador (ppm)', type: 'number', photo: 'required' },
     { key: 'tdsOut', point: 'Salida', unit: 'ppm', label: 'TDS del producto (ppm)', type: 'number', photo: 'required', range: { min: 50, max: 300 }, hint: '50 – 300' },
   ] },
-  { test: 'Dureza', note: 'Kit de gotas · solo el número', tone: 'hard', fields: [
+  { icon: 'FlaskConical', test: 'Dureza', note: 'Kit de gotas · solo el número', tone: 'hard', fields: [
     { key: 'hardnessIn', point: 'Entrada', unit: 'mg/L', label: 'Dureza de entrada (mg/L)', type: 'number', photo: 'none' },
     { key: 'hardnessOut', point: 'Suavizador', unit: 'mg/L', label: 'Dureza después del suavizador (mg/L)', type: 'number', photo: 'none', range: { max: 200 }, hint: '200 o menos' },
   ] },
-  { test: 'Cloro', note: 'Kit de color · foto del vaso', tone: 'chlorine', fields: [
+  { icon: 'TestTube', test: 'Cloro', note: 'Kit de color · foto del vaso', tone: 'chlorine', fields: [
     { key: 'chlorineIn', point: 'Entrada', unit: 'mg/L', label: 'Cloro de entrada (mg/L)', type: 'number', photo: 'required', hint: 'Si no trae, pon 0' },
     { key: 'chlorineAddedMl', point: 'Cloro agregado al tanque', unit: 'ml', label: 'Cloro agregado al tanque (ml)', type: 'number', photo: 'optional', hint: '~6 ml en 250 L', when: (v) => !isEmpty(v.chlorineIn) && Number(v.chlorineIn) === 0 },
     { key: 'chlorineSoft', point: 'Suavizador', unit: 'mg/L', label: 'Cloro después del suavizador (mg/L)', type: 'number', photo: 'required', range: { max: 0.1 }, hint: 'Debe ser 0' },
     { key: 'freeChlorine', point: 'Salida', unit: 'mg/L', label: 'Cloro libre en producto (mg/L)', type: 'number', photo: 'required', range: { min: 0.2, max: 1.5 }, hint: '0.2 – 1.5' },
   ] },
-  { test: 'pH', note: 'Foto del resultado', tone: 'ph', fields: [
+  { icon: 'Pipette', test: 'pH', note: 'Foto del resultado', tone: 'ph', fields: [
+    { key: 'phIn', point: 'Entrada', unit: 'pH', label: 'pH de entrada', type: 'number', photo: 'required' },
     { key: 'ph', point: 'Salida', unit: 'pH', label: 'pH del producto', type: 'number', photo: 'required', range: { min: 6.5, max: 8.5 }, hint: '6.5 – 8.5' },
   ] },
 ];
-const MACHINE_FIELDS = [
-  { key: 'sedimentFilter', label: 'Filtro de sedimentos', type: 'select', options: ['Limpio', 'Sucio', 'Se cambió'], photo: (v) => (v.sedimentFilter === 'Se cambió' ? 'required' : 'optional') },
-  { key: 'carbonFilter', label: 'Filtro mixto (carbón)', type: 'select', options: ['Bien', 'Sucio', 'Se cambió'], photo: (v) => (v.carbonFilter === 'Se cambió' ? 'required' : 'optional') },
-  { key: 'softenerSalt', label: 'Sal del suavizador', type: 'select', options: ['Bien', 'Se rellenó'], photo: 'required', hint: 'Foto del tanque de salmuera' },
-  { key: 'membraneReplaced', label: '¿Se cambió la membrana?', type: 'bool', photo: (v) => (v.membraneReplaced ? 'required' : 'optional') },
-  { key: 'uvOn', label: '¿La lámpara UV enciende?', type: 'bool', photo: 'required' },
-  { key: 'quartzCleaned', label: '¿Se limpió el tubo de cuarzo?', type: 'bool', photo: 'optional' },
-  { key: 'uvReplaced', label: '¿Se cambió la lámpara UV?', type: 'bool', photo: (v) => (v.uvReplaced ? 'required' : 'optional') },
-  { key: 'leaks', label: '¿Hay fugas?', type: 'bool', photo: (v) => (v.leaks ? 'required' : 'optional') },
-  { key: 'volume5Ok', label: '¿Salen 5 L reales?', type: 'bool', photo: 'optional' },
-  { key: 'volume10Ok', label: '¿Salen 10 L reales?', type: 'bool', photo: 'optional' },
-  { key: 'volume20Ok', label: '¿Salen 20 L reales?', type: 'bool', photo: 'optional', hint: 'Si alguno no, ajusta el llenado en Controles' },
-  { key: 'partnerSanitizationOk', label: '¿La sanitización semanal se ve bien?', type: 'bool', photo: (v) => (v.partnerSanitizationOk === false ? 'required' : 'optional') },
-  { key: 'valveClocks', label: 'Relojes de las válvulas', type: 'photo', photo: 'optional', hint: 'Para saber cuándo tocan retrolavado y regeneración' },
+const MACHINE_GROUPS = [
+  { group: 'Filtros', icon: 'Filter', tone: 'filters', note: 'Foto si se cambió', fields: [
+    { key: 'sedimentFilter', label: 'Sedimentos', type: 'select', options: ['Limpio', 'Sucio', 'Se cambió'], photo: (v) => (v.sedimentFilter === 'Se cambió' ? 'required' : 'optional') },
+    { key: 'carbonFilter', label: 'Mixto (carbón)', type: 'select', options: ['Bien', 'Sucio', 'Se cambió'], photo: (v) => (v.carbonFilter === 'Se cambió' ? 'required' : 'optional') },
+  ] },
+  { group: 'Suavizador', icon: 'Container', tone: 'softener', note: 'Foto del tanque de salmuera', fields: [
+    { key: 'softenerSalt', label: 'Sal del suavizador', type: 'select', options: ['Bien', 'Se rellenó'], photo: 'required', hint: 'Foto del tanque de salmuera' },
+    { key: 'valveClocks', label: 'Relojes de las válvulas', type: 'photo', photo: 'optional', hint: 'Para saber cuándo tocan retrolavado y regeneración' },
+  ] },
+  { group: 'Ósmosis y llenado', icon: 'Droplets', tone: 'ro', note: 'Confirma los litros reales', fields: [
+    { key: 'membraneReplaced', label: '¿Se cambió la membrana?', type: 'bool', photo: (v) => (v.membraneReplaced ? 'required' : 'optional') },
+    { key: 'volume5Ok', label: '¿Salen 5 L reales?', type: 'bool', photo: 'optional' },
+    { key: 'volume10Ok', label: '¿Salen 10 L reales?', type: 'bool', photo: 'optional' },
+    { key: 'volume20Ok', label: '¿Salen 20 L reales?', type: 'bool', photo: 'optional', hint: 'Si alguno no, ajusta el llenado en Controles' },
+  ] },
+  { group: 'Lámpara UV', icon: 'Sun', tone: 'uv', note: 'Foto de la lámpara encendida', fields: [
+    { key: 'uvOn', label: '¿Enciende?', type: 'bool', photo: 'required' },
+    { key: 'quartzCleaned', label: '¿Se limpió el tubo de cuarzo?', type: 'bool', photo: 'optional' },
+    { key: 'uvReplaced', label: '¿Se cambió la lámpara?', type: 'bool', photo: (v) => (v.uvReplaced ? 'required' : 'optional') },
+  ] },
+  { group: 'General', icon: 'ShieldCheck', tone: 'general', note: 'Foto si hay un problema', fields: [
+    { key: 'leaks', label: '¿Hay fugas?', type: 'bool', photo: (v) => (v.leaks ? 'required' : 'optional') },
+    { key: 'partnerSanitizationOk', label: '¿La sanitización semanal se ve bien?', type: 'bool', photo: (v) => (v.partnerSanitizationOk === false ? 'required' : 'optional') },
+  ] },
 ];
+const MACHINE_FIELDS = MACHINE_GROUPS.flatMap((group) => group.fields);
 const ALL_TECH_FIELDS = [...SAMPLE_TESTS.flatMap((group) => group.fields), ...MACHINE_FIELDS];
 const LEGACY_LABELS = { rawChlorinePresent: '¿El agua cruda trae cloro?', chlorineAfterCarbon: '¿Hay cloro después del carbón?', backwashDone: 'Retrolavado del filtro', softenerRegenerated: 'Regeneración del suavizador', deepSanitized: 'Sanitizado profundo', pumpPressurePsi: 'Presión de la bomba', fillSeconds: 'Segundos para llenar 20 L', volumeOk: '¿Salieron 20 L reales?' };
-const FIELD_LABELS = { ...LEGACY_LABELS, ...Object.fromEntries(ALL_TECH_FIELDS.map((field) => [field.key, field.label])) };
+const FIELD_LABELS = { ...LEGACY_LABELS, ...Object.fromEntries(ALL_TECH_FIELDS.map((field) => [field.key, field.label])), sedimentFilter: 'Filtro de sedimentos', carbonFilter: 'Filtro mixto (carbón)', uvOn: '¿La lámpara UV enciende?', uvReplaced: '¿Se cambió la lámpara UV?' };
 const MAX_FIELD_PHOTOS = 2;
 const isEmpty = (value) => value === undefined || value === null || value === '';
 const outOfRange = (field, value) => Boolean(field.range && !isEmpty(value) && ((field.range.min !== undefined && Number(value) < field.range.min) || (field.range.max !== undefined && Number(value) > field.range.max)));
@@ -143,7 +155,7 @@ export function TechnicalForm({ onSubmit }) {
     <section className="tr-section tr-samples">
       <header><span className="tr-step">1</span><div><h3>Muestras</h3><p>Tres vasos: entrada, después del suavizador y salida</p></div></header>
       {SAMPLE_TESTS.map((group) => <div key={group.test} className={`tr-test tr-tone-${group.tone}`}>
-        <div className="tr-test-head"><strong>{group.test}</strong><small>{group.note}</small></div>
+        <div className="tr-test-head"><strong><Icon name={group.icon} size={17} />{group.test}</strong><small>{group.note}</small></div>
         {group.fields.filter(applies).map((field) => row(field, field.point))}
         {group.test === 'TDS' && rejection !== null && <p className="tr-calc">Rechazo de membrana: <strong>{rejection}%</strong></p>}
       </div>)}
@@ -151,7 +163,10 @@ export function TechnicalForm({ onSubmit }) {
 
     <section className="tr-section tr-machine">
       <header><span className="tr-step">2</span><div><h3>En la máquina</h3><p>Foto solo si algo se cambió, se rellenó o está mal</p></div></header>
-      <div className="tr-test">{MACHINE_FIELDS.filter(applies).map((field) => row(field, field.label))}</div>
+      {MACHINE_GROUPS.map((group) => <div key={group.group} className={`tr-test tr-tone-${group.tone}`}>
+        <div className="tr-test-head"><strong><Icon name={group.icon} size={17} />{group.group}</strong><small>{group.note}</small></div>
+        {group.fields.filter(applies).map((field) => row(field, field.label))}
+      </div>)}
     </section>
 
     <section className="tr-section tr-extra">
