@@ -18,23 +18,23 @@ const EVENT_TYPES = [
 // photo: 'required' | 'optional' | 'none' | función según lo capturado. Debe coincidir con el servidor.
 const SAMPLE_TESTS = [
   { icon: 'Gauge', test: 'TDS', note: 'Medidor de pluma · foto del número', tone: 'tds', fields: [
-    { key: 'tdsIn', point: 'Entrada', unit: 'ppm', label: 'TDS de entrada (ppm)', type: 'number', photo: 'required' },
-    { key: 'tdsSoft', point: 'Suavizador', unit: 'ppm', label: 'TDS después del suavizador (ppm)', type: 'number', photo: 'required' },
-    { key: 'tdsOut', point: 'Salida', unit: 'ppm', label: 'TDS del producto (ppm)', type: 'number', photo: 'required', range: { min: 50, max: 300 }, hint: '50 – 300' },
+    { key: 'tdsIn', point: 'Entrada', unit: 'ppm', label: 'TDS de entrada (ppm)', type: 'number', photo: 'required', range: { max: 1000 }, hint: 'NOM-127: máx. 1,000 ppm' },
+    { key: 'tdsSoft', point: 'Suavizador', unit: 'ppm', label: 'TDS después del suavizador (ppm)', type: 'number', photo: 'required', hint: 'Control interno' },
+    { key: 'tdsOut', point: 'Salida', unit: 'ppm', label: 'TDS del producto (ppm)', type: 'number', photo: 'required', range: { max: 1000 }, hint: 'NOM-127: máx. 1,000 ppm' },
   ] },
   { icon: 'FlaskConical', test: 'Dureza', note: 'Kit de gotas · solo el número', tone: 'hard', fields: [
-    { key: 'hardnessIn', point: 'Entrada', unit: 'mg/L', label: 'Dureza de entrada (mg/L)', type: 'number', photo: 'none' },
-    { key: 'hardnessOut', point: 'Suavizador', unit: 'mg/L', label: 'Dureza después del suavizador (mg/L)', type: 'number', photo: 'none', range: { max: 200 }, hint: '200 o menos' },
+    { key: 'hardnessIn', point: 'Entrada', unit: 'mg/L', label: 'Dureza de entrada (mg/L)', type: 'number', photo: 'none', range: { max: 500 }, hint: 'NOM-127: máx. 500 mg/L' },
+    { key: 'hardnessOut', point: 'Suavizador', unit: 'mg/L', label: 'Dureza después del suavizador (mg/L)', type: 'number', photo: 'none', range: { max: 50 }, hint: 'Control interno: cerca de 0 (alerta arriba de 50)' },
   ] },
   { icon: 'TestTube', test: 'Cloro', note: 'Kit de color · foto del vaso', tone: 'chlorine', fields: [
-    { key: 'chlorineIn', point: 'Entrada', unit: 'mg/L', label: 'Cloro de entrada (mg/L)', type: 'number', photo: 'required', hint: 'Si no trae, pon 0' },
+    { key: 'chlorineIn', point: 'Entrada', unit: 'mg/L', label: 'Cloro de entrada (mg/L)', type: 'number', photo: 'required', range: { min: 0.2, max: 1.5 }, hint: 'NOM-127: 0.2 – 1.5 mg/L · si no trae, pon 0' },
     { key: 'chlorineAddedMl', point: 'Cloro agregado al tanque', unit: 'ml', label: 'Cloro agregado al tanque (ml)', type: 'number', photo: 'optional', hint: '~6 ml en 250 L', when: (v) => !isEmpty(v.chlorineIn) && Number(v.chlorineIn) === 0 },
-    { key: 'chlorineSoft', point: 'Suavizador', unit: 'mg/L', label: 'Cloro después del suavizador (mg/L)', type: 'number', photo: 'required', range: { max: 0.1 }, hint: 'Debe ser 0' },
-    { key: 'freeChlorine', point: 'Salida', unit: 'mg/L', label: 'Cloro libre en producto (mg/L)', type: 'number', photo: 'required', range: { min: 0.2, max: 1.5 }, hint: '0.2 – 1.5' },
+    { key: 'chlorineSoft', point: 'Suavizador', unit: 'mg/L', label: 'Cloro después del suavizador (mg/L)', type: 'number', photo: 'required', range: { max: 0.1 }, hint: 'Control interno: 0 (protege la membrana)' },
+    { key: 'freeChlorine', point: 'Salida', unit: 'mg/L', label: 'Cloro libre del producto (mg/L)', type: 'number', photo: 'required', range: { max: 0.1 }, hint: 'NOM-201: máx. 0.1 mg/L' },
   ] },
   { icon: 'Pipette', test: 'pH', note: 'Foto del resultado', tone: 'ph', fields: [
-    { key: 'phIn', point: 'Entrada', unit: 'pH', label: 'pH de entrada', type: 'number', photo: 'required' },
-    { key: 'ph', point: 'Salida', unit: 'pH', label: 'pH del producto', type: 'number', photo: 'required', range: { min: 6.5, max: 8.5 }, hint: '6.5 – 8.5' },
+    { key: 'phIn', point: 'Entrada', unit: 'pH', label: 'pH de entrada', type: 'number', photo: 'required', range: { min: 6.5, max: 8.5 }, hint: 'NOM-127: 6.5 – 8.5' },
+    { key: 'ph', point: 'Salida', unit: 'pH', label: 'pH del producto', type: 'number', photo: 'required', range: { min: 6.5, max: 8.5 }, hint: 'NOM-127: 6.5 – 8.5' },
   ] },
 ];
 const MACHINE_GROUPS = [
