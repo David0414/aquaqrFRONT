@@ -45,14 +45,14 @@ const MACHINE_FIELDS = [
   { key: 'quartzCleaned', label: '¿Se limpió el tubo de cuarzo?', type: 'bool', photo: 'optional' },
   { key: 'uvReplaced', label: '¿Se cambió la lámpara UV?', type: 'bool', photo: (v) => (v.uvReplaced ? 'required' : 'optional') },
   { key: 'leaks', label: '¿Hay fugas?', type: 'bool', photo: (v) => (v.leaks ? 'required' : 'optional') },
-  { key: 'pumpPressurePsi', label: 'Presión de la bomba', unit: 'psi', type: 'number', photo: 'optional' },
-  { key: 'fillSeconds', label: 'Segundos para llenar 20 L', unit: 'seg', type: 'number', photo: 'optional' },
-  { key: 'volumeOk', label: '¿Salieron 20 L reales?', type: 'bool', photo: 'optional', hint: 'Si no, ajusta el llenado en Controles' },
+  { key: 'volume5Ok', label: '¿Salen 5 L reales?', type: 'bool', photo: 'optional' },
+  { key: 'volume10Ok', label: '¿Salen 10 L reales?', type: 'bool', photo: 'optional' },
+  { key: 'volume20Ok', label: '¿Salen 20 L reales?', type: 'bool', photo: 'optional', hint: 'Si alguno no, ajusta el llenado en Controles' },
   { key: 'partnerSanitizationOk', label: '¿La sanitización semanal se ve bien?', type: 'bool', photo: (v) => (v.partnerSanitizationOk === false ? 'required' : 'optional') },
   { key: 'valveClocks', label: 'Relojes de las válvulas', type: 'photo', photo: 'optional' },
 ];
 const ALL_TECH_FIELDS = [...SAMPLE_TESTS.flatMap((group) => group.fields), ...MACHINE_FIELDS];
-const LEGACY_LABELS = { rawChlorinePresent: '¿El agua cruda trae cloro?', chlorineAfterCarbon: '¿Hay cloro después del carbón?', backwashDone: 'Retrolavado del filtro', softenerRegenerated: 'Regeneración del suavizador', deepSanitized: 'Sanitizado profundo' };
+const LEGACY_LABELS = { rawChlorinePresent: '¿El agua cruda trae cloro?', chlorineAfterCarbon: '¿Hay cloro después del carbón?', backwashDone: 'Retrolavado del filtro', softenerRegenerated: 'Regeneración del suavizador', deepSanitized: 'Sanitizado profundo', pumpPressurePsi: 'Presión de la bomba', fillSeconds: 'Segundos para llenar 20 L', volumeOk: '¿Salieron 20 L reales?' };
 const FIELD_LABELS = { ...LEGACY_LABELS, ...Object.fromEntries(ALL_TECH_FIELDS.map((field) => [field.key, field.label])) };
 const MAX_FIELD_PHOTOS = 2;
 const isEmpty = (value) => value === undefined || value === null || value === '';
