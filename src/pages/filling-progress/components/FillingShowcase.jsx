@@ -24,16 +24,36 @@ const BODY = "M84 40 h32 v6 q0 4 5 6 l18 6 q23 8 23 34 v118 q0 20 -20 22 q-40 4 
 // a 100% (seg. 10); del 10 al final viene el cierre con el logo. La app no lo reproduce
 // libre: lo mantiene en el cuadro que corresponde al avance real del despacho.
 // Un video por cantidad: el garrafón se llena hasta lo que pidió el cliente.
-const VIDEOS = {
+const NORMAL_VIDEOS = {
   5: { src: "/videos/llenado-garrafon-5l.mp4", poster: "/videos/llenado-garrafon-5l-poster.jpg" },
   10: { src: "/videos/llenado-garrafon-10l.mp4", poster: "/videos/llenado-garrafon-10l-poster.jpg" },
   20: { src: "/videos/llenado-garrafon.mp4", poster: "/videos/llenado-garrafon-poster.jpg" },
 };
+
+// Temporadas: entre "from" y "until" (hora de la Ciudad de México) se usan estos videos;
+// fuera de esas fechas la app regresa sola a los normales.
+const SEASONS = [
+  {
+    name: "navidad",
+    from: "2026-12-01T06:00:00Z", // 1 dic 2026, 00:00 CDMX
+    until: "2027-01-07T06:00:00Z", // termina el 6 ene 2027 a las 23:59 CDMX (Día de Reyes)
+    videos: {
+      5: { src: "/videos/navidad-garrafon-5l.mp4", poster: "/videos/navidad-garrafon-5l-poster.jpg" },
+      10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
+      20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
+    },
+  },
+];
+
+function currentVideos(now = Date.now()) {
+  const season = SEASONS.find((item) => now >= Date.parse(item.from) && now < Date.parse(item.until));
+  return season ? season.videos : NORMAL_VIDEOS;
+}
 const FILL_SECONDS = 10;
 
 function VideoScene(props) {
   const { progress, isActive, targetLiters } = props;
-  const media = VIDEOS[Math.round(Number(targetLiters))];
+  const media = currentVideos()[Math.round(Number(targetLiters))];
   const ref = useRef(null);
   const [failed, setFailed] = useState(false);
   const stateRef = useRef({ progress: 0, isActive: false });
