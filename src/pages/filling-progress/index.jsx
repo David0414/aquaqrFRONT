@@ -5,6 +5,7 @@ import { useAuth } from "@clerk/react";
 import ProgressHeader from "./components/ProgressHeader";
 import WaterAnimation from "./components/WaterAnimation";
 import ProgressIndicator from "./components/ProgressIndicator";
+import FillingShowcase from "./components/FillingShowcase";
 import HelpModal from "./components/HelpModal";
 import CancelConfirmationModal from "./components/CancelConfirmationModal";
 import BottomTabNavigation from "../../components/ui/BottomTabNavigation";
@@ -601,7 +602,7 @@ function FillingProgressView({ tx }) {
         onCancel={handleCancelClick}
       />
 
-      <main className="filling-content mx-auto flex w-full max-w-lg flex-col gap-2 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <main className="filling-content mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-lg flex-col gap-2 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="filling-heading flex min-h-10 items-center justify-center gap-3">
           <WaterAnimation isActive={isDispensing && !isUiPaused} compact />
           <p className="text-sm font-medium text-text-primary">
@@ -661,6 +662,8 @@ function FillingProgressView({ tx }) {
             <TelemetryStatusCard telemetry={displayTelemetry} title="Estado" compact dense />
           </div>
         ) : null}
+
+        <FillingShowcase progress={displayProgress} isActive={isDispensing && !isUiPaused} targetLiters={liters} />
 
         <div className="filling-help text-center">
           <button
