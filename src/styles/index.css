@@ -254,3 +254,6 @@ body {
 .garrafon-video-wrap { height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; }
 .garrafon-video { height: 100%; max-height: 340px; width: auto; max-width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
 @media (max-height: 500px) and (min-width: 560px) { .filling-screen .filling-showcase { display: none; } }
+
+/* Saludo de temporada en la pantalla principal */
+.seasonal-greeting { margin: 0 0 0.5rem; padding: 0.45rem 0.75rem; border-radius: 0.9rem; text-align: center; font-size: 0.8rem; font-weight: 700; color: #ffffff; background: linear-gradient(90deg, #b3202a, #d43a35 45%, #1d7a3e); box-shadow: 0 2px 8px rgba(179, 32, 42, 0.25); }

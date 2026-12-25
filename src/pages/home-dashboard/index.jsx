@@ -12,6 +12,7 @@ import { useDispenseFlow } from '../water-dispensing-control/FlowProvider';
 
 import Icon from '../../components/AppIcon';
 import Agua24Brand from '../../components/Agua24Brand';
+import SeasonalOverlay, { SeasonalGreeting } from '../../components/ui/SeasonalOverlay';
 import { loadCustomerSummary, readCustomerSummary, recordCustomerWallet } from '../../lib/customerSummary.mjs';
 
 
@@ -292,6 +293,7 @@ const HomeDashboard = () => {
 
   return (
     <div className="home-dashboard bg-background">
+      <SeasonalOverlay />
       <header className="shrink-0 bg-card border-b border-border sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
@@ -338,6 +340,7 @@ const HomeDashboard = () => {
       </header>
 
       <main className="home-dashboard-main mx-auto w-full max-w-7xl px-3 py-3 sm:px-5">
+        <SeasonalGreeting />
         <SanitizationTaskBanner />
         <div className="h-full min-h-0">
           <section className="relative h-full overflow-hidden rounded-3xl bg-sky-50/60 p-2">

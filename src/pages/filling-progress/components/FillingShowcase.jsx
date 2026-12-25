@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { activeSeason } from "../../../lib/seasons";
 
 // Espacio de exhibición de la pantalla de llenado.
 // Hoy muestra el garrafón llenándose; está pensado para que después se agreguen
@@ -30,24 +31,18 @@ const NORMAL_VIDEOS = {
   20: { src: "/videos/llenado-garrafon.mp4", poster: "/videos/llenado-garrafon-poster.jpg" },
 };
 
-// Temporadas: entre "from" y "until" (hora de la Ciudad de México) se usan estos videos;
-// fuera de esas fechas la app regresa sola a los normales.
-const SEASONS = [
-  {
-    name: "navidad",
-    from: "2026-12-01T06:00:00Z", // 1 dic 2026, 00:00 CDMX
-    until: "2027-01-07T06:00:00Z", // termina el 6 ene 2027 a las 23:59 CDMX (Día de Reyes)
-    videos: {
-      5: { src: "/videos/navidad-garrafon-5l.mp4", poster: "/videos/navidad-garrafon-5l-poster.jpg" },
-      10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
-      20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
-    },
+// Videos por temporada; las fechas viven en src/lib/seasons.js.
+const SEASON_VIDEOS = {
+  navidad: {
+    5: { src: "/videos/navidad-garrafon-5l.mp4", poster: "/videos/navidad-garrafon-5l-poster.jpg" },
+    10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
+    20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
   },
-];
+};
 
 function currentVideos(now = Date.now()) {
-  const season = SEASONS.find((item) => now >= Date.parse(item.from) && now < Date.parse(item.until));
-  return season ? season.videos : NORMAL_VIDEOS;
+  const season = activeSeason(now);
+  return (season && SEASON_VIDEOS[season.name]) || NORMAL_VIDEOS;
 }
 const FILL_SECONDS = 10;
 
