@@ -23,12 +23,17 @@ const BODY = "M84 40 h32 v6 q0 4 5 6 l18 6 q23 8 23 34 v118 q0 20 -20 22 q-40 4 
 // Video fotorrealista del llenado. El porcentaje del video sube parejo de 0% (seg. 0)
 // a 100% (seg. 10); del 10 al final viene el cierre con el logo. La app no lo reproduce
 // libre: lo mantiene en el cuadro que corresponde al avance real del despacho.
-const VIDEO_SRC = "/videos/llenado-garrafon.mp4";
-const VIDEO_POSTER = "/videos/llenado-garrafon-poster.jpg";
+// Un video por cantidad: el garrafón se llena hasta lo que pidió el cliente.
+const VIDEOS = {
+  5: { src: "/videos/llenado-garrafon-5l.mp4", poster: "/videos/llenado-garrafon-5l-poster.jpg" },
+  10: { src: "/videos/llenado-garrafon-10l.mp4", poster: "/videos/llenado-garrafon-10l-poster.jpg" },
+  20: { src: "/videos/llenado-garrafon.mp4", poster: "/videos/llenado-garrafon-poster.jpg" },
+};
 const FILL_SECONDS = 10;
 
 function VideoScene(props) {
-  const { progress, isActive } = props;
+  const { progress, isActive, targetLiters } = props;
+  const media = VIDEOS[Math.round(Number(targetLiters))];
   const ref = useRef(null);
   const [failed, setFailed] = useState(false);
   const stateRef = useRef({ progress: 0, isActive: false });
@@ -61,16 +66,17 @@ function VideoScene(props) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [media?.src, failed]);
 
-  if (failed) return <GarrafonScene {...props} />;
+  // Sin video para esa cantidad (o si no carga): garrafón dibujado.
+  if (failed || !media) return <GarrafonScene {...props} />;
   return (
     <div className="garrafon-video-wrap">
       <video
         ref={ref}
         className="garrafon-video"
-        src={VIDEO_SRC}
-        poster={VIDEO_POSTER}
+        src={media.src}
+        poster={media.poster}
         muted
         playsInline
         preload="auto"
