@@ -1,13 +1,14 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 // Espacio de exhibición de la pantalla de llenado.
 // Hoy muestra el garrafón llenándose; está pensado para que después se agreguen
 // otras piezas (mascota, promociones, mensajes comerciales) como nuevas "escenas".
 const SCENES = {
+  video: VideoScene,
   garrafon: GarrafonScene,
 };
 
-export default function FillingShowcase({ scene = "garrafon", progress = 0, isActive = false, targetLiters }) {
+export default function FillingShowcase({ scene = "video", progress = 0, isActive = false, targetLiters }) {
   const Scene = SCENES[scene] || GarrafonScene;
   return (
     <section className="filling-showcase" aria-label="Animación de llenado">
@@ -18,6 +19,68 @@ export default function FillingShowcase({ scene = "garrafon", progress = 0, isAc
 
 // Garrafón de 20 L: plástico azul translúcido, costillas, tapa con estrías y agua con volumen.
 const BODY = "M84 40 h32 v6 q0 4 5 6 l18 6 q23 8 23 34 v118 q0 20 -20 22 q-40 4 -84 0 q-20 -2 -20 -22 v-118 q0 -26 23 -34 l18 -6 q5 -2 5 -6 z";
+
+// Video fotorrealista del llenado. El porcentaje del video sube parejo de 0% (seg. 0)
+// a 100% (seg. 10); del 10 al final viene el cierre con el logo. La app no lo reproduce
+// libre: lo mantiene en el cuadro que corresponde al avance real del despacho.
+const VIDEO_SRC = "/videos/llenado-garrafon.mp4";
+const VIDEO_POSTER = "/videos/llenado-garrafon-poster.jpg";
+const FILL_SECONDS = 10;
+
+function VideoScene(props) {
+  const { progress, isActive } = props;
+  const ref = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const stateRef = useRef({ progress: 0, isActive: false });
+  stateRef.current = { progress: Math.max(0, Math.min(100, Number(progress) || 0)), isActive };
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return undefined;
+    let frame;
+    const tick = () => {
+      const { progress: pct, isActive: active } = stateRef.current;
+      if (video.readyState >= 2) {
+        if (pct >= 100) {
+          // Terminó: corre el cierre con el logo y se queda en el último cuadro.
+          if (video.currentTime < FILL_SECONDS - 0.2) video.currentTime = FILL_SECONDS - 0.2;
+          if (video.paused && !video.ended) { video.playbackRate = 1; video.play().catch(() => {}); }
+        } else {
+          const target = (pct / 100) * FILL_SECONDS;
+          const gap = target - video.currentTime;
+          if (Math.abs(gap) > 1.2) { video.currentTime = target; }
+          if (active && gap > 0.04) {
+            video.playbackRate = Math.min(4, Math.max(0.25, gap / 0.6));
+            if (video.paused) video.play().catch(() => {});
+          } else if (!video.paused) {
+            video.pause();
+          }
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  if (failed) return <GarrafonScene {...props} />;
+  return (
+    <div className="garrafon-video-wrap">
+      <video
+        ref={ref}
+        className="garrafon-video"
+        src={VIDEO_SRC}
+        poster={VIDEO_POSTER}
+        muted
+        playsInline
+        preload="auto"
+        disablePictureInPicture
+        onError={() => setFailed(true)}
+        aria-label={`Garrafón al ${Math.round(Number(progress) || 0)}%`}
+      />
+    </div>
+  );
+}
 
 function GarrafonScene({ progress, isActive, targetLiters }) {
   const pct = Math.max(0, Math.min(100, Number(progress) || 0));
