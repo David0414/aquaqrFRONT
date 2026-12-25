@@ -32,12 +32,19 @@ const NORMAL_VIDEOS = {
 };
 
 // Videos por temporada; las fechas viven en src/lib/seasons.js.
+const CHRISTMAS_VIDEOS = {
+  5: { src: "/videos/navidad-garrafon-5l.mp4", poster: "/videos/navidad-garrafon-5l-poster.jpg" },
+  10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
+  20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
+};
+const REYES_VIDEOS = {
+  5: { src: "/videos/reyes-garrafon-5l.mp4", poster: "/videos/reyes-garrafon-5l-poster.jpg" },
+  10: { src: "/videos/reyes-garrafon-10l.mp4", poster: "/videos/reyes-garrafon-10l-poster.jpg" },
+  20: { src: "/videos/reyes-garrafon-20l.mp4", poster: "/videos/reyes-garrafon-20l-poster.jpg" },
+};
 const SEASON_VIDEOS = {
-  navidad: {
-    5: { src: "/videos/navidad-garrafon-5l.mp4", poster: "/videos/navidad-garrafon-5l-poster.jpg" },
-    10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
-    20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
-  },
+  navidad: CHRISTMAS_VIDEOS,
+  reyes: REYES_VIDEOS,
 };
 
 function currentVideos(now = Date.now()) {
