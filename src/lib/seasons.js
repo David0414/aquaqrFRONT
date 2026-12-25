@@ -7,6 +7,8 @@ export const SEASONS = [
     until: '2027-01-07T06:00:00Z', // termina el 6 ene 2027 a las 23:59 CDMX (Día de Reyes)
     greeting: '¡Felices fiestas! te desea Agua/24',
     effect: 'snow',
+    // Personaje que aparece una vez por visita en la pantalla principal.
+    mascot: { src: '/seasonal/reno-navidad.webp', durationMs: 5200, label: 'Reno navideño' },
   },
 ];
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { activeSeason } from '../../lib/seasons';
 
 // Nieve discreta sobre la pantalla: no bloquea toques, se detiene si la app
@@ -56,8 +56,37 @@ export function SeasonalGreeting() {
   );
 }
 
+// Personaje de temporada (animación con fondo transparente): sale una vez por
+// visita, poco después de abrir la pantalla, y desaparece al terminar.
+function Mascot({ season }) {
+  const key = `agua24Mascot:${season.name}`;
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    try { if (sessionStorage.getItem(key)) return undefined; } catch { /* sin almacenamiento: se muestra */ }
+    const start = setTimeout(() => {
+      setShow(true);
+      try { sessionStorage.setItem(key, '1'); } catch { /* nada */ }
+    }, 1200);
+    return () => clearTimeout(start);
+  }, [key]);
+  useEffect(() => {
+    if (!show) return undefined;
+    const end = setTimeout(() => setShow(false), season.mascot.durationMs + 300);
+    return () => clearTimeout(end);
+  }, [show, season.mascot.durationMs]);
+  if (!show) return null;
+  // Se agrega un número a la dirección para que la animación arranque desde el inicio.
+  return <img src={`${season.mascot.src}?v=${Date.now()}`} alt="" aria-hidden="true" className="seasonal-mascot" />;
+}
+
 export default function SeasonalOverlay() {
   const season = activeSeason();
-  if (season?.effect !== 'snow') return null;
-  return <Snow />;
+  if (!season) return null;
+  return (
+    <>
+      {season.effect === 'snow' && <Snow />}
+      {season.mascot && <Mascot season={season} />}
+    </>
+  );
 }

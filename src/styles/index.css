@@ -257,3 +257,4 @@ body {
 
 /* Saludo de temporada en la pantalla principal */
 .seasonal-greeting { margin: 0 0 0.5rem; padding: 0.45rem 0.75rem; border-radius: 0.9rem; text-align: center; font-size: 0.8rem; font-weight: 700; color: #ffffff; background: linear-gradient(90deg, #b3202a, #d43a35 45%, #1d7a3e); box-shadow: 0 2px 8px rgba(179, 32, 42, 0.25); }
+.seasonal-mascot { position: fixed; left: 50%; bottom: calc(4.25rem + env(safe-area-inset-bottom)); width: min(100vw, 480px); height: auto; transform: translateX(-50%); pointer-events: none; z-index: 41; }
