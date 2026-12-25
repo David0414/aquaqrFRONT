@@ -50,7 +50,7 @@ export function SeasonalGreeting() {
   const season = activeSeason();
   if (!season?.greeting) return null;
   return (
-    <div className="seasonal-greeting" role="note">
+    <div className={`seasonal-greeting seasonal-greeting--${season.name}`} role="note">
       <span aria-hidden="true">✨</span> {season.greeting} <span aria-hidden="true">✨</span>
     </div>
   );

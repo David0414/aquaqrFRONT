@@ -32,12 +32,14 @@ const NORMAL_VIDEOS = {
 };
 
 // Videos por temporada; las fechas viven en src/lib/seasons.js.
+const CHRISTMAS_VIDEOS = {
+  5: { src: "/videos/navidad-garrafon-5l.mp4", poster: "/videos/navidad-garrafon-5l-poster.jpg" },
+  10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
+  20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
+};
 const SEASON_VIDEOS = {
-  navidad: {
-    5: { src: "/videos/navidad-garrafon-5l.mp4", poster: "/videos/navidad-garrafon-5l-poster.jpg" },
-    10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
-    20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
-  },
+  navidad: CHRISTMAS_VIDEOS,
+  reyes: CHRISTMAS_VIDEOS, // del 4 al 7 de enero siguen los videos navideños
 };
 
 function currentVideos(now = Date.now()) {
