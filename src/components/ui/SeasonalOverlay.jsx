@@ -56,28 +56,29 @@ export function SeasonalGreeting() {
   );
 }
 
-// Personaje de temporada (animación con fondo transparente): sale una vez por
-// visita, poco después de abrir la pantalla, y desaparece al terminar.
+// Personaje de temporada (animación con fondo transparente). Cada vez que el
+// cliente llega a la pantalla principal sale dos veces: al entrar y otra vez
+// 4 segundos después de terminar. Volver a la app desde segundo plano no lo repite.
+const MASCOT_RUNS = 2;
+const MASCOT_GAP_MS = 4000;
+
 function Mascot({ season }) {
-  const key = `agua24Mascot:${season.name}`;
-  const [show, setShow] = useState(false);
+  const [run, setRun] = useState(0); // número de pasada que se está mostrando (0 = ninguna)
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    try { if (sessionStorage.getItem(key)) return undefined; } catch { /* sin almacenamiento: se muestra */ }
-    const start = setTimeout(() => {
-      setShow(true);
-      try { sessionStorage.setItem(key, '1'); } catch { /* nada */ }
-    }, 1200);
-    return () => clearTimeout(start);
-  }, [key]);
-  useEffect(() => {
-    if (!show) return undefined;
-    const end = setTimeout(() => setShow(false), season.mascot.durationMs + 300);
-    return () => clearTimeout(end);
-  }, [show, season.mascot.durationMs]);
-  if (!show) return null;
-  // Se agrega un número a la dirección para que la animación arranque desde el inicio.
-  return <img src={`${season.mascot.src}?v=${Date.now()}`} alt="" aria-hidden="true" className="seasonal-mascot" />;
+    const { durationMs } = season.mascot;
+    const timers = [];
+    let at = 1200;
+    for (let i = 1; i <= MASCOT_RUNS; i += 1) {
+      timers.push(setTimeout(() => setRun(i), at));
+      timers.push(setTimeout(() => setRun(0), at + durationMs + 300));
+      at += durationMs + 300 + MASCOT_GAP_MS;
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [season.mascot]);
+  if (!run) return null;
+  // La llave por pasada hace que la animación arranque desde el inicio cada vez.
+  return <img key={run} src={`${season.mascot.src}?run=${run}-${Date.now()}`} alt="" aria-hidden="true" className="seasonal-mascot" />;
 }
 
 export default function SeasonalOverlay() {
