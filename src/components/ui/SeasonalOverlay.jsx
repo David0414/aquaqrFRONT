@@ -1,0 +1,93 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { activeSeason } from '../../lib/seasons';
+
+// Nieve discreta sobre la pantalla: no bloquea toques, se detiene si la app
+// está en segundo plano y no aparece si el celular pide reducir movimiento.
+function Snow() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const ctx = canvas.getContext('2d');
+    let width = 0, height = 0, frame = 0, last = performance.now();
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const resize = () => {
+      width = window.innerWidth; height = window.innerHeight;
+      canvas.width = width * ratio; canvas.height = height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+    resize();
+    const count = Math.round(Math.min(45, Math.max(20, (width * height) / 14000)));
+    const flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * width, y: Math.random() * height,
+      r: 1.8 + Math.random() * 3, speed: 18 + Math.random() * 32,
+      drift: Math.random() * Math.PI * 2, sway: 8 + Math.random() * 16, alpha: 0.7 + Math.random() * 0.3,
+    }));
+    const draw = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      ctx.clearRect(0, 0, width, height);
+      for (const f of flakes) {
+        f.y += f.speed * dt; f.drift += dt * 0.8;
+        const x = f.x + Math.sin(f.drift) * f.sway;
+        if (f.y > height + 6) { f.y = -6; f.x = Math.random() * width; }
+        ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${f.alpha})`;
+        ctx.shadowColor = 'rgba(70,125,180,0.85)'; ctx.shadowBlur = 4;
+        ctx.fill();
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    const onVisibility = () => { cancelAnimationFrame(frame); if (!document.hidden) { last = performance.now(); frame = requestAnimationFrame(draw); } };
+    frame = requestAnimationFrame(draw);
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', onVisibility); };
+  }, []);
+  return <canvas ref={ref} aria-hidden="true" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 40 }} />;
+}
+
+export function SeasonalGreeting() {
+  const season = activeSeason();
+  if (!season?.greeting) return null;
+  return (
+    <div className="seasonal-greeting" role="note">
+      <span aria-hidden="true">✨</span> {season.greeting} <span aria-hidden="true">✨</span>
+    </div>
+  );
+}
+
+// Personaje de temporada (animación con fondo transparente). Cada vez que el
+// cliente llega a la pantalla principal sale dos veces: al entrar y otra vez
+// 4 segundos después de terminar. Volver a la app desde segundo plano no lo repite.
+const MASCOT_RUNS = 2;
+const MASCOT_GAP_MS = 4000;
+
+function Mascot({ season }) {
+  const [run, setRun] = useState(0); // número de pasada que se está mostrando (0 = ninguna)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const { durationMs } = season.mascot;
+    const timers = [];
+    let at = 1200;
+    for (let i = 1; i <= MASCOT_RUNS; i += 1) {
+      timers.push(setTimeout(() => setRun(i), at));
+      timers.push(setTimeout(() => setRun(0), at + durationMs + 300));
+      at += durationMs + 300 + MASCOT_GAP_MS;
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [season.mascot]);
+  if (!run) return null;
+  // La llave por pasada hace que la animación arranque desde el inicio cada vez.
+  return <img key={run} src={`${season.mascot.src}?run=${run}-${Date.now()}`} alt="" aria-hidden="true" className="seasonal-mascot" />;
+}
+
+export default function SeasonalOverlay() {
+  const season = activeSeason();
+  if (!season) return null;
+  return (
+    <>
+      {season.effect === 'snow' && <Snow />}
+      {season.mascot && <Mascot season={season} />}
+    </>
+  );
+}
