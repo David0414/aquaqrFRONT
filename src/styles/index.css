@@ -221,29 +221,33 @@ body {
 }
 
 /* Espacio de exhibición en la pantalla de llenado (garrafón animado y futuras escenas) */
-.filling-showcase { flex: 1 1 auto; min-height: 170px; display: flex; align-items: center; justify-content: center; border-radius: 1rem; background: radial-gradient(circle at 50% 35%, #e0f4fd 0%, #f6fbfe 70%); border: 1px solid #d6ecf8; padding: 0.5rem; overflow: hidden; }
+.filling-showcase { flex: 1 1 auto; min-height: 180px; display: flex; align-items: center; justify-content: center; border-radius: 1rem; background: radial-gradient(circle at 50% 30%, #e3f4fd 0%, #f6fbfe 72%); border: 1px solid #d6ecf8; padding: 0.5rem; overflow: hidden; }
 .garrafon-scene { display: flex; align-items: center; justify-content: center; gap: 1rem; height: 100%; width: 100%; }
-.garrafon-svg { height: 100%; max-height: 230px; min-height: 150px; width: auto; overflow: visible; }
-.garrafon-outline { fill: none; stroke: #2a86c9; stroke-width: 3; }
-.garrafon-neck { fill: #1f6fb2; }
-.garrafon-ribs path { stroke: #ffffff; stroke-opacity: 0.45; stroke-width: 2; }
-.garrafon-label { font-size: 13px; font-weight: 700; fill: #1f6fb2; }
+.garrafon-svg { height: 100%; max-height: 240px; min-height: 160px; width: auto; overflow: visible; }
+.garrafon-outline { fill: none; stroke: #5d9cc9; stroke-width: 2; stroke-opacity: 0.9; }
+.garrafon-base { fill: none; stroke: #4e8fbd; stroke-width: 2; stroke-opacity: 0.6; }
+.garrafon-rib-dark { fill: none; stroke: #2f6f9e; stroke-opacity: 0.35; stroke-width: 2.2; }
+.garrafon-rib-light { fill: none; stroke: #ffffff; stroke-opacity: 0.55; stroke-width: 1.6; }
+.garrafon-gloss { fill: #ffffff; opacity: 0.55; }
+.garrafon-gloss-thin { opacity: 0.35; }
+.garrafon-cap-ridge { fill: #ffffff; opacity: 0.16; }
+.garrafon-label { font-size: 13px; font-weight: 800; fill: #1b5f99; paint-order: stroke; stroke: #ffffff; stroke-width: 3; stroke-opacity: 0.85; }
+.garrafon-cap { opacity: 0; transform: translateY(-26px); transition: opacity 0.4s, transform 0.6s cubic-bezier(.34,1.56,.64,1); }
+.garrafon-cap.is-on { opacity: 1; transform: translateY(0); }
 .garrafon-fill { transition: transform 0.9s ease-out; }
-.garrafon-wave-back { fill: #8fd8f6; opacity: 0.7; }
-.garrafon-wave { animation: garrafon-wave 3.2s linear infinite; }
-.garrafon-wave-back { animation-duration: 4.6s; animation-direction: reverse; }
+.garrafon-surface { fill: #a7e1fb; opacity: 0.9; }
+.garrafon-wave-back { fill: #7fd0f5; opacity: 0.8; animation: garrafon-wave 3.6s linear infinite; }
 .garrafon-bubble { fill: #ffffff; opacity: 0; }
-.garrafon-stream { fill: #4fb9ec; opacity: 0; transition: height 0.9s ease-out, opacity 0.3s; }
-.garrafon-scene.is-active .garrafon-stream { opacity: 0.85; animation: garrafon-stream 0.5s ease-in-out infinite alternate; }
+.garrafon-stream { fill: #5cc3f0; opacity: 0; transition: height 0.9s ease-out, opacity 0.3s; transform-box: fill-box; transform-origin: center; }
+.garrafon-scene.is-active .garrafon-stream { opacity: 0.8; animation: garrafon-stream 0.45s ease-in-out infinite alternate; }
 .garrafon-scene.is-active .garrafon-bubble { animation: garrafon-bubble 2.4s ease-in infinite; }
 .garrafon-bubble.b2 { animation-delay: 0.6s !important; } .garrafon-bubble.b3 { animation-delay: 1.2s !important; } .garrafon-bubble.b4 { animation-delay: 1.8s !important; }
-.garrafon-scene:not(.is-active) .garrafon-wave { animation-play-state: paused; }
+.garrafon-scene:not(.is-active) .garrafon-wave-back { animation-play-state: paused; }
 .garrafon-pct { display: flex; flex-direction: column; align-items: flex-start; }
 .garrafon-pct strong { font-size: 2.2rem; line-height: 1; font-weight: 800; color: #1677c9; }
 .garrafon-pct span { font-size: 0.8rem; color: #4b6a82; margin-top: 0.25rem; }
 @keyframes garrafon-wave { from { transform: translateX(0); } to { transform: translateX(100px); } }
 @keyframes garrafon-bubble { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-70px); } }
 @keyframes garrafon-stream { from { transform: scaleX(0.85); } to { transform: scaleX(1.1); } }
-.garrafon-stream { transform-box: fill-box; transform-origin: center; }
-@media (prefers-reduced-motion: reduce) { .garrafon-wave, .garrafon-bubble, .garrafon-stream { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .garrafon-wave-back, .garrafon-bubble, .garrafon-stream { animation: none !important; } }
 @media (max-height: 500px) and (min-width: 560px) { .filling-screen .filling-showcase { display: none; } }
