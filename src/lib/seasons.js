@@ -8,7 +8,7 @@ export const SEASONS = [
     greeting: '¡Felices fiestas! te desea Agua/24',
     effect: 'snow',
     // Personaje que aparece una vez por visita en la pantalla principal.
-    mascot: { src: '/seasonal/reno-navidad.webp', durationMs: 5200, label: 'Reno navideño' },
+    mascot: { src: '/seasonal/reno-navidad.webp', durationMs: 6250, label: 'Reno navideño' },
   },
 ];
 

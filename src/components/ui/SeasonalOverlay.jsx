@@ -62,23 +62,57 @@ export function SeasonalGreeting() {
 const MASCOT_RUNS = 2;
 const MASCOT_GAP_MS = 4000;
 
+// La animación se descarga una sola vez y se guarda en memoria; cada pasada
+// usa una copia local para que arranque desde el primer cuadro sin volver a
+// descargar ni cortarse.
+const mascotCache = new Map();
+function loadMascot(src) {
+  if (!mascotCache.has(src)) {
+    mascotCache.set(src, fetch(src).then((res) => {
+      if (!res.ok) throw new Error('mascot');
+      return res.blob();
+    }).catch((error) => { mascotCache.delete(src); throw error; }));
+  }
+  return mascotCache.get(src);
+}
+
 function Mascot({ season }) {
-  const [run, setRun] = useState(0); // número de pasada que se está mostrando (0 = ninguna)
+  const [url, setUrl] = useState(null);
+  const [run, setRun] = useState(0);
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    let cancelled = false;
+    let timer;
+    let blob;
+    let current;
     const { durationMs } = season.mascot;
-    const timers = [];
-    let at = 1200;
-    for (let i = 1; i <= MASCOT_RUNS; i += 1) {
-      timers.push(setTimeout(() => setRun(i), at));
-      timers.push(setTimeout(() => setRun(0), at + durationMs + 300));
-      at += durationMs + 300 + MASCOT_GAP_MS;
-    }
-    return () => timers.forEach(clearTimeout);
+    const show = (n) => {
+      if (cancelled) return;
+      if (current) URL.revokeObjectURL(current);
+      current = URL.createObjectURL(blob);
+      setUrl(current); setRun(n);
+    };
+    const hide = () => { if (!cancelled) setUrl(null); };
+    loadMascot(season.mascot.src).then((data) => {
+      if (cancelled) return;
+      blob = data;
+      // Pasada 1 al entrar; pasada 2, 4 s después de que termina la primera.
+      timer = setTimeout(() => {
+        show(1);
+        timer = setTimeout(() => {
+          hide();
+          if (MASCOT_RUNS < 2) return;
+          timer = setTimeout(() => {
+            show(2);
+            timer = setTimeout(hide, durationMs + 300);
+          }, MASCOT_GAP_MS);
+        }, durationMs + 300);
+      }, 800);
+    }).catch(() => {});
+    return () => { cancelled = true; clearTimeout(timer); if (current) URL.revokeObjectURL(current); };
   }, [season.mascot]);
-  if (!run) return null;
-  // La llave por pasada hace que la animación arranque desde el inicio cada vez.
-  return <img key={run} src={`${season.mascot.src}?run=${run}-${Date.now()}`} alt="" aria-hidden="true" className="seasonal-mascot" />;
+  if (!url) return null;
+  return <img key={run} src={url} alt="" aria-hidden="true" className="seasonal-mascot" decoding="sync" />;
 }
 
 export default function SeasonalOverlay() {
