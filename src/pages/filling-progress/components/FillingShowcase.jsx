@@ -37,9 +37,14 @@ const CHRISTMAS_VIDEOS = {
   10: { src: "/videos/navidad-garrafon-10l.mp4", poster: "/videos/navidad-garrafon-10l-poster.jpg" },
   20: { src: "/videos/navidad-garrafon-20l.mp4", poster: "/videos/navidad-garrafon-20l-poster.jpg" },
 };
+const REYES_VIDEOS = {
+  5: { src: "/videos/reyes-garrafon-5l.mp4", poster: "/videos/reyes-garrafon-5l-poster.jpg" },
+  10: { src: "/videos/reyes-garrafon-10l.mp4", poster: "/videos/reyes-garrafon-10l-poster.jpg" },
+  20: { src: "/videos/reyes-garrafon-20l.mp4", poster: "/videos/reyes-garrafon-20l-poster.jpg" },
+};
 const SEASON_VIDEOS = {
   navidad: CHRISTMAS_VIDEOS,
-  reyes: CHRISTMAS_VIDEOS, // del 4 al 7 de enero siguen los videos navideños
+  reyes: REYES_VIDEOS,
 };
 
 function currentVideos(now = Date.now()) {
